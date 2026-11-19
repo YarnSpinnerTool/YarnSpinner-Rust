@@ -3,18 +3,28 @@
 #[cfg(feature = "serde")]
 use crate::prelude::format;
 use crate::prelude::{String, ToOwned, Vec, vec};
+use core::result::Result;
 use std::path::Path;
 use std::{collections::HashMap, path::PathBuf};
 
 #[cfg(feature = "bevy")]
 use bevy::prelude::*;
-use globset::{Glob, GlobSet, GlobSetBuilder};
+use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 use walkdir::WalkDir;
 
 /// Current version of the .yarnproject
 pub const CURRENT_PROJECT_FILE_VERSION: u32 = 2;
+
+/// Errors which may come out of the [`Project`] implementation.
+#[derive(Error, Debug)]
+pub enum ProjectError {
+    /// The [`Project`]'s [`path`](field@Project::path) was not set.
+    #[error("Path not set.")]
+    PathNotSet,
+}
 
 /// Yarn Projects represent instructions on where to find Yarn scripts and
 /// associated assets, and how they should be compiled.
@@ -178,46 +188,54 @@ impl Project {
         }
     }
 
+    // TODO: Cache these on serde ignored fields. or something.
     /// Build the [`GlobSet`] based on source files.
-    fn build_source_globset(&self) -> GlobSet {
+    fn build_globset(&self, source: &[String]) -> GlobSet {
         let mut builder = GlobSetBuilder::new();
 
-        for pattern in &self.source_file_patterns {
-            builder.add(Glob::new(pattern).unwrap());
+        for pattern in source {
+            let glob = GlobBuilder::new(pattern)
+                .literal_separator(false)
+                .build()
+                .unwrap();
+            builder.add(glob);
         }
 
         builder.build().unwrap()
     }
 
-    /// Build the [`GlobSet`] based on exclude files.
-    fn build_exclude_globset(&self) -> GlobSet {
-        let mut builder = GlobSetBuilder::new();
-
-        for pattern in &self.exclude_file_patterns {
-            builder.add(Glob::new(pattern).unwrap());
-        }
-
-        builder.build().unwrap()
-    }
-
-    /// Gets the collection of Yarn files that should be used to compile the project.
+    /// Gets the collection of Yarn files that should be used to compile the
+    /// project. Returns paths relative to project's [`path`](field@Project::path).
+    /// This function will return an error if `path` has not yet been set.
     ///
-    /// This collection uses a [`GlobSet`] to find all files specified by `source_files`,
-    /// excluding those that are specified by `exclude_files`.
-    pub fn source_files(&self) -> Vec<PathBuf> {
-        let Some(root) = self.search_directory() else {
-            return Vec::new();
+    /// This collection uses a [`GlobSet`] to find all files specified by
+    /// `source_files`, excluding those that are specified by `exclude_files`.
+    pub fn source_files(&self) -> Result<Vec<PathBuf>, ProjectError> {
+        let Some(root) = &self.search_directory() else {
+            #[cfg(feature = "bevy")]
+            warn!("Could not get root for this yarn project. Did you forget to set it?");
+            #[cfg(not(feature = "bevy"))]
+            std::eprintln!("Could not get root for this yarn project. Did you forget to set it?");
+            return Err(ProjectError::PathNotSet);
         };
+        let source_matcher = self.build_globset(&self.source_file_patterns);
+        let exclude_matcher = self.build_globset(&self.exclude_file_patterns);
 
-        let source_matcher = self.build_source_globset();
-        let exclude_matcher = self.build_exclude_globset();
-
-        WalkDir::new(&root)
+        Ok(WalkDir::new(root)
             .into_iter()
-            .filter_map(Result::ok)
-            .map(|e| e.path().to_path_buf())
-            .filter(|path| source_matcher.is_match(path) && !exclude_matcher.is_match(path))
-            .collect()
+            .filter_map(|e| {
+                let path = e.ok()?;
+                let path = path.path().to_path_buf();
+                let path = path
+                    .strip_prefix(root)
+                    .expect("root should be able to be stripped!");
+                if source_matcher.is_match(path) && !exclude_matcher.is_match(path) {
+                    Some(PathBuf::from(path))
+                } else {
+                    None
+                }
+            })
+            .collect())
     }
 
     /// Gets the path to the Definitions file, relative to this project's location.
@@ -236,13 +254,15 @@ impl Project {
 
         let full_path = root.join(path);
 
-        let source_matcher = self.build_source_globset();
-        let exclude_matcher = self.build_exclude_globset();
+        let source_matcher = self.build_globset(&self.source_file_patterns);
+        let exclude_matcher = self.build_globset(&self.exclude_file_patterns);
         source_matcher.is_match(&full_path) && !exclude_matcher.is_match(&full_path)
     }
 
     /// Checks a path relative to the project's root. Does not check that the root itself exists.
     pub fn is_matching_path_relative<P: AsRef<Path>>(&self, path: P) -> bool {
-        self.build_source_globset().is_match(&path) && !self.build_exclude_globset().is_match(&path)
+        let source_matcher = self.build_globset(&self.source_file_patterns);
+        let exclude_matcher = self.build_globset(&self.exclude_file_patterns);
+        source_matcher.is_match(&path) && !exclude_matcher.is_match(&path)
     }
 }

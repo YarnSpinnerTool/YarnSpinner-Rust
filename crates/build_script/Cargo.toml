@@ -1,0 +1,7 @@
+[package]
+name = "yarnspinner_build_scripts"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+yarnspinner_core = { version = "0.10.0", path = "../core", features = ["serde"] }

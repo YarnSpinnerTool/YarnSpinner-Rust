@@ -2029,7 +2029,6 @@ dependencies = [
  "glob",
  "serde",
  "serde_json",
- "sha2",
  "static_assertions",
  "tempfile",
  "variadics_please 1.1.0",
@@ -7809,6 +7808,13 @@ dependencies = [
  "tempfile",
  "yarnspinner_core",
  "yarnspinner_runtime",
+]
+
+[[package]]
+name = "yarnspinner_build_scripts"
+version = "0.1.0"
+dependencies = [
+ "yarnspinner_core",
 ]
 
 [[package]]

@@ -11,7 +11,7 @@ members = [
     "crates/internal_shared",
     "demo",
     "examples/bevy_yarnspinner",
-    "examples/yarnspinner_without_bevy",
+    "examples/yarnspinner_without_bevy", "crates/build_script",
 ]
 
 # Source: https://github.com/bevyengine/bevy/blob/main/examples/README.md#1-tweak-your-cargotoml
