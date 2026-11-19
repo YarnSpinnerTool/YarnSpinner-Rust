@@ -35,6 +35,7 @@ tempfile = "3"
 static_assertions = "1.1.0"
 
 [build-dependencies]
+yarnspinner_build_scripts = { version = "0.1.0", path = "../build_script" }
 
 [dev-dependencies.bevy]
 version = "0.20"

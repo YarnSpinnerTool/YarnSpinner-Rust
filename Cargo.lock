@@ -2033,6 +2033,7 @@ dependencies = [
  "tempfile",
  "variadics_please 1.1.0",
  "yarnspinner",
+ "yarnspinner_build_scripts",
  "yarnspinner_internal_shared",
 ]
 
@@ -7852,6 +7853,7 @@ dependencies = [
  "bevy",
  "bevy_yarnspinner",
  "bevy_yarnspinner_example_dialogue_view",
+ "yarnspinner_build_scripts",
 ]
 
 [[package]]
@@ -7885,6 +7887,7 @@ dependencies = [
  "crossterm",
  "ratatui",
  "yarnspinner",
+ "yarnspinner_build_scripts",
 ]
 
 [[package]]

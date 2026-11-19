@@ -51,6 +51,7 @@ fn test_projects_can_find_files() {
     // When
     let relative_files = project
         .source_files()
+        .unwrap()
         .iter()
         .map(|f| f.file_name().unwrap().to_owned())
         .collect::<Vec<_>>();
@@ -73,6 +74,7 @@ fn test_projects_can_exclude_files() {
     // When
     let relative_files = project
         .source_files()
+        .unwrap()
         .iter()
         .map(|f| f.file_name().unwrap().to_owned())
         .collect::<Vec<_>>();

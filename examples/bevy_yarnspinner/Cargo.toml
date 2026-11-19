@@ -33,3 +33,6 @@ doc = false
 [[bin]]
 name = "yarnproject"
 doc = false
+
+[build-dependencies]
+yarnspinner_build_scripts = { version = "0.1.0", path = "../../crates/build_script" }

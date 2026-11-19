@@ -1,4 +1,5 @@
 use std::{
+    env::var,
     fs::{read_dir, remove_file},
     path::{Path, PathBuf},
     process::Command,
@@ -7,12 +8,17 @@ use std::{
 use yarnspinner_core::prelude::*;
 
 fn compile(path: &str, root: &str) {
-    Command::new("ysc")
+    let ok = Command::new("ysc")
         .args(["compile", path, "-o", root])
         .spawn()
-        .expect("yarnc project compilation should succeed")
+        .unwrap()
         .wait()
-        .expect("yarnc project compilation should succeed");
+        .unwrap()
+        .success();
+    if !ok {
+        // early exit?
+        panic!("ysc did not succeed.")
+    }
 }
 
 #[derive(Copy, Clone)]
@@ -40,7 +46,7 @@ fn scan_recursive(
 ) {
     for file in read_dir(&root_path).expect("root path must exist") {
         if let Err(e) = file {
-            eprintln!("WARN: {e}");
+            println!("cargo::warning={e}");
             continue;
         }
         if let Some(dir) = file
@@ -57,16 +63,13 @@ fn scan_recursive(
                 .extensions()
                 .find(|ext| f.file_name().to_string_lossy().ends_with(**ext))
                 .is_some()
-                && found.iter().find(|p| **p == f.file_name()).is_none()
+                && !found.contains(&f.path())
         }) else {
             continue;
         };
 
         // change detection for build scripts
-        println!(
-            "cargo::rerun-if-changed={:?}",
-            root_path.as_ref().join(file.path())
-        );
+        println!("cargo::rerun-if-changed={}", file.path().display());
 
         // clean if scanning for output, otherwise compile
         if dry_run {
@@ -106,22 +109,27 @@ pub enum Extensions {
 /// The mode used corresponds to the [`Extensions`] variable; see its docs for more details.
 /// The root path is relative to the `CARGO_MANIFEST_DIR`. To get e.g. `assets/dialogue` simply pass "assets/dialogue".
 ///
+/// This function emits [magic change detection
+/// strings](https://doc.rust-lang.org/cargo/reference/build-scripts.html#rerun-if-changed)
+/// to reduce the number of times the project must recompile. The build script will re-run
+/// if _any_ of the detected yarn files are modified.
+///
 /// ## Example
 ///
-/// ```rust(skip)
+/// ```rust
 /// use yarnspinner_build_scripts::*;
 ///
 /// // Compiles `.yarnproject` files at `$CARGO_MANIFEST_DIR/assets/dialogue`
 /// precompile_yarn(Extensions::YarnProject, "assets/dialogue");
 ///
 /// // Separately compiles all `.yarn` files at `$CARGO_MANIFEST_DIR/assets/dialogue`
-/// precompile_yarn(Extensions::YarnProject, "assets/dialogue");
+/// precompile_yarn(Extensions::YarnFile, "assets/dialogue");
 ///
 /// # // clean
 /// # clean("assets/dialogue");
 /// ```
 pub fn precompile_yarn(extensions: Extensions, root: impl AsRef<Path>) {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(root);
+    let root = Path::new(&var("CARGO_MANIFEST_DIR").expect("set by compiler")).join(root);
     let mut compiled = vec![];
     if matches!(extensions, Extensions::YarnProject | Extensions::Both) {
         // precompile any yarnprojects by scanning recursively
