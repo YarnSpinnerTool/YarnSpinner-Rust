@@ -13,21 +13,21 @@
 //! `{name}-Lines.csv` and `{name}-Metadata.csv`, using ysc's default `{name}`;
 //! see [`output_name`].
 
-use crate::prelude::*;
+mod desktop_only {
+    pub(crate) use crate::{project::YarnProject, utils::log_error};
+    pub use bevy::tasks::{AsyncComputeTaskPool, Task, futures::check_ready};
+}
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-use crate::project::YarnProject;
+use desktop_only::*;
+
+use crate::prelude::*;
 use crate::project::{
     CompilationStep, DEFAULT_ASSET_DIR, YarnFilesBeingLoaded, YarnProjectConfigToLoad,
     apply_compiled_file,
 };
-#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-use crate::utils::log_error;
-// use crate::utils::panic_on_err;
 use anyhow::bail;
 use bevy::asset::{AssetPath, LoadState, UntypedAssetId};
 use bevy::prelude::*;
-#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-use bevy::tasks::{AsyncComputeTaskPool, Task, futures::check_ready};
 use std::path::{Path, PathBuf};
 
 /// adapted from `YarnSpinner.Console/Commands/CompileCommand.cs:33`

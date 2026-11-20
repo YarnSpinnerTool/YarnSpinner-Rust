@@ -2,23 +2,17 @@ use std::{
     env::var,
     fs::{read_dir, remove_file},
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, ExitStatus},
 };
 
 use yarnspinner_core::prelude::*;
 
-fn compile(path: &str, root: &str) {
-    let ok = Command::new("ysc")
+/// Run `ysc compile $PATH -o $ROOT`
+pub fn compile(path: &str, root: &str) -> std::io::Result<ExitStatus> {
+    Command::new("ysc")
         .args(["compile", path, "-o", root])
-        .spawn()
-        .unwrap()
+        .spawn()?
         .wait()
-        .unwrap()
-        .success();
-    if !ok {
-        // early exit?
-        panic!("ysc did not succeed.")
-    }
 }
 
 #[derive(Copy, Clone)]
@@ -80,7 +74,8 @@ fn scan_recursive(
             compile(
                 &file.path().to_string_lossy(),
                 &root_path.as_ref().to_string_lossy(),
-            );
+            )
+            .expect("ysc should succeed");
         }
 
         // append to output
