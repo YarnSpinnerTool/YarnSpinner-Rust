@@ -16,9 +16,13 @@ use bevy::{
 #[derive(Debug, Clone, PartialEq, Reflect, Asset)]
 #[reflect(Debug, PartialEq)]
 pub struct YarnProjectFile {
+    /// Raw project file, see [`yarnspinner::core::Project`]
     pub(crate) project: Project,
+    /// All the files this .yarnproject file globs, loaded as asset dependencies.
     #[dependency]
     pub(crate) files: HashSet<Handle<YarnFile>>,
+    #[dependency]
+    pub(crate) program: Handle<YscProgram>,
 }
 
 impl YarnProjectFile {
@@ -63,6 +67,16 @@ impl AssetLoader for YarnProjectFileLoader {
             "Project file version must be {}",
             CURRENT_PROJECT_FILE_VERSION
         );
+
+        let parent_folder = load_context.path().parent().unwrap();
+        let file_name = load_context.path().path().to_owned();
+        let file_name = file_name.file_name().unwrap().to_string_lossy();
+
+        // must be precompiled -- .yarnc must exist
+        let program_name = file_name.replace(".yarn", ".yarnc");
+        let program_path = parent_folder.path().join(program_name);
+        let program = load_context.load::<YscProgram>(program_path);
+
         let asset_path = load_context.path().clone();
         let project_dir = asset_path
             .path()
@@ -92,6 +106,7 @@ impl AssetLoader for YarnProjectFileLoader {
         Ok(YarnProjectFile {
             project: project.with_path(asset_path.path().to_path_buf()),
             files,
+            program,
         })
     }
     fn extensions(&self) -> &[&str] {

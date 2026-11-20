@@ -13,17 +13,15 @@ use bevy::asset::{AssetLoader, LoadContext};
 pub struct YarnFile {
     file_name: String,
     source: String,
+    #[dependency]
+    #[serde(skip)]
+    lines: Handle<YscLines>,
+    #[dependency]
+    #[serde(skip)]
+    metadata: Handle<YscMetadata>,
 }
 
 impl YarnFile {
-    /// Creates a new Yarn file from a filename and file content.
-    pub fn new(filename: impl Into<String>, content: impl Into<String>) -> Self {
-        Self {
-            file_name: filename.into(),
-            source: content.into(),
-        }
-    }
-
     /// Returns the filename of the Yarn file.
     pub fn file_name(&self) -> &str {
         &self.file_name
@@ -40,19 +38,6 @@ impl YarnFile {
         self.source = content;
         self
     }
-}
-
-fn read_yarn_file(bytes: Vec<u8>, load_context: &LoadContext) -> Result<YarnFile, Error> {
-    // Note: `.context()` is ambiguous here because bevy's prelude exports `ContextExt`.
-    let source = String::from_utf8(bytes)?;
-    let file_name = load_context
-        .path()
-        .path()
-        .file_name()
-        .and_then(|name| name.to_str())
-        .ok_or_else(|| anyhow::anyhow!("Yarn file name is missing or not valid UTF-8"))?
-        .to_owned();
-    Ok(YarnFile { file_name, source })
 }
 
 pub(crate) fn plugin(app: &mut App) {
@@ -76,8 +61,35 @@ impl AssetLoader for YarnFileAssetLoader {
     ) -> Result<Self::Asset, Self::Error> {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes).await?;
-        let yarn_file = read_yarn_file(bytes, load_context)?;
-        Ok(yarn_file)
+
+        let parent_folder = load_context.path().parent().unwrap();
+        let file_name = load_context.path().path().to_owned();
+        let file_name = file_name.file_name().unwrap().to_string_lossy();
+
+        // must be precompiled -- -Lines.csv and -Metadata.csv must exist.
+        let lines_name = file_name.replace(".yarn", "-Lines.csv");
+        let lines_path = parent_folder.path().join(lines_name);
+        let lines = load_context.load::<YscLines>(lines_path);
+
+        let metadata_name = file_name.replace(".yarn", "-Metadata.csv");
+        let metadata_path = parent_folder.path().join(metadata_name);
+        let metadata = load_context.load::<YscMetadata>(metadata_path);
+
+        let source = String::from_utf8(bytes)?;
+        let file_name = load_context
+            .path()
+            .path()
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or_else(|| anyhow::anyhow!("Yarn file name is missing or not valid UTF-8"))?
+            .to_owned();
+
+        Ok(YarnFile {
+            file_name,
+            source,
+            lines,
+            metadata,
+        })
     }
 
     fn extensions(&self) -> &[&str] {
