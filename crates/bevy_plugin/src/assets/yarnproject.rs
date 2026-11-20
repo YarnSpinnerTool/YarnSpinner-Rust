@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::prelude::*;
+use crate::{plugin::AssetRoot, prelude::*};
 use anyhow::ensure;
 use bevy::{
     asset::{
@@ -44,11 +44,13 @@ impl YarnProjectFile {
 #[derive(TypePath)]
 pub(crate) struct YarnProjectFileLoader {
     asset_server: AssetServer,
+    asset_root: PathBuf,
 }
 impl FromWorld for YarnProjectFileLoader {
     fn from_world(world: &mut World) -> Self {
         Self {
             asset_server: world.get_asset_server().clone(),
+            asset_root: world.get_resource::<AssetRoot>().unwrap().0.clone(),
         }
     }
 }
@@ -71,6 +73,15 @@ impl AssetLoader for YarnProjectFileLoader {
             "Project file version must be {}",
             CURRENT_PROJECT_FILE_VERSION
         );
+
+        // recompile on change if watching
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        if self.asset_server.watching_for_changes() {
+            yarnspinner_build_scripts::compile(
+                &load_context.path().to_string(),
+                &self.asset_root.to_string_lossy(),
+            );
+        }
 
         let parent_folder = load_context.path().parent().unwrap();
         let file_name = load_context.path().path().to_owned();

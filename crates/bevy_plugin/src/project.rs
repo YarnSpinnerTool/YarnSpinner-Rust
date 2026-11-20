@@ -1,10 +1,8 @@
-use crate::fmt_utils::SkipDebug;
 use crate::prelude::*;
-use bevy::asset::AssetPath;
-use bevy::platform::collections::{HashMap, HashSet};
+use bevy::asset::{AsAssetId, AssetPath};
+use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use std::fmt::Debug;
-use yarnspinner::core::CompiledFile;
 
 mod compilation;
 pub(crate) mod ysc;
@@ -14,37 +12,6 @@ pub use ysc::YscSettings;
 pub(crate) fn plugin(app: &mut App) {
     app.add_plugins((compilation::plugin, ysc::plugin));
     app.add_message::<LoadYarnProjectEvent>();
-}
-
-/// Swaps a freshly compiled program into `project` and restarts every running
-/// [`DialogueRunner`] at the node it was on. Used by hot reloading.
-pub(crate) fn apply_compiled_file(
-    project: &mut YarnProject,
-    compiled: CompiledFile,
-    dialogue_runners: &mut Query<&mut DialogueRunner>,
-) {
-    project.compilation = compiled;
-    let program = project.compilation.program.clone();
-    for mut dialogue_runner in dialogue_runners.iter_mut() {
-        let current_node = dialogue_runner.current_node();
-        dialogue_runner
-            .inner_mut()
-            .0
-            .replace_program(program.clone());
-        dialogue_runner
-            .text_provider
-            .set_base_string_table(project.text_table());
-        if let Some(current_node) = current_node {
-            dialogue_runner
-                .stop()
-                .try_start_node(current_node)
-                .map(|_| ())
-                .ok()
-                .unwrap_or_else(|| {
-                    dialogue_runner.start_node("Start");
-                });
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, Hash, Eq, PartialEq, SystemSet)]
@@ -75,32 +42,39 @@ pub struct YarnProjectRegistry(HashMap<YarnProjectFile, YarnProject>);
 ///    commands.spawn(dialogue_runner);
 /// }
 /// ```
-#[derive(Resource, Debug)]
+#[derive(Component, Debug)]
 pub struct YarnProject {
-    pub(crate) compilation: CompiledFile,
     pub(crate) localizations: Option<Localizations>,
-    pub(crate) asset_server: SkipDebug<AssetServer>,
     pub(crate) watching_for_changes: bool,
+    pub(crate) project_file: Handle<YarnProjectFile>,
+    // cloned  from YarnProjectFile
+    pub(crate) lines: Handle<YscLines>,
+    pub(crate) metadata: Handle<YscMetadata>,
+    pub(crate) program: Handle<YscProgram>,
+}
+impl AsAssetId for YarnProject {
+    type Asset = YarnProjectFile;
+    fn as_asset_id(&self) -> AssetId<YarnProjectFile> {
+        self.project_file.id()
+    }
 }
 
 impl YarnProject {
+    /// May fail if the handle to the project file is dead.
     pub(crate) fn new(
         config: &YarnProjectConfigToLoad,
-        compilation: CompiledFile,
-        asset_server: &AssetServer,
-    ) -> Self {
-        YarnProject {
-            compilation,
+        project_file: Handle<YarnProjectFile>,
+        files: &Res<Assets<YarnProjectFile>>,
+    ) -> Option<Self> {
+        let file = files.get(&project_file)?;
+        Some(YarnProject {
             localizations: config.localizations.clone().flatten(),
-            asset_server: SkipDebug(asset_server.clone()),
             watching_for_changes: config.watching_for_changes,
-        }
-    }
-
-    /// Returns the underlying [`CompiledFile`] of this project. This is
-    /// advanced functionality.
-    pub fn compiled_file(&self) -> &CompiledFile {
-        &self.compilation
+            lines: file.lines.clone(),
+            metadata: file.metadata.clone(),
+            program: file.program.clone(),
+            project_file,
+        })
     }
 
     /// Returns the [`Localizations`] of this project, if any. These come from
@@ -127,23 +101,40 @@ impl YarnProject {
     /// Returns the metadata associated with the given [`LineId`], if any. This
     /// can also be accessed on a given [`LocalizedLine`] via its `metadata`
     /// field.
-    pub fn line_metadata(&self, line_id: &LineId) -> Option<&[String]> {
-        self.compilation.line_metadata(line_id)
+    pub fn line_metadata<'a>(
+        &self,
+        line_id: &LineId,
+        metadata: &'a Res<Assets<YscMetadata>>,
+    ) -> Option<&'a [String]> {
+        let metadata = metadata.get(self.metadata.id())?;
+        metadata.0.tags(line_id)
     }
 
     /// Builds a table from each [`LineId`] to its base-language text. Consumed
     /// by [`TextProvider`]s.
-    pub(crate) fn text_table(&self) -> std::collections::HashMap<LineId, String> {
-        self.compilation
-            .texts()
-            .map(|(id, text)| (id.clone(), text.to_owned()))
-            .collect()
+    pub(crate) fn text_table<'a>(
+        &self,
+        lines: &'a Res<Assets<YscLines>>,
+    ) -> Option<HashMap<&'a LineId, &'a str>> {
+        let lines = lines.get(self.lines.id())?;
+        Some(
+            lines
+                .0
+                .iter()
+                .map(|line| (&line.id, line.text.as_str()))
+                .collect(),
+        )
     }
 
     /// Returns the headers associated with the given node, if it exists.
-    pub fn headers_for_node(&self, node_name: &str) -> Option<HashMap<&str, Vec<&str>>> {
-        self.compilation
-            .program
+    pub fn headers_for_node<'a>(
+        &self,
+        node_name: &str,
+        programs: &'a Res<Assets<YscProgram>>,
+    ) -> Option<HashMap<&'a str, Vec<&'a str>>> {
+        let program = programs.get(self.program.id())?;
+        program
+            .0
             .nodes
             .get(node_name)?
             .headers

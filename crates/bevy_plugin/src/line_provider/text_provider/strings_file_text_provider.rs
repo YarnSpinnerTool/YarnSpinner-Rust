@@ -113,7 +113,6 @@ impl StringsFileTextProvider {
     /// Create a new text provider from a Yarn project. This will be done for you when using [`YarnProject::create_dialogue_runner`] or [`YarnProject::build_dialogue_runner`].
     pub fn from_yarn_project(yarn_project: &YarnProject) -> Self {
         Self {
-            asset_server: yarn_project.asset_server.clone(),
             localizations: yarn_project.localizations.clone(),
             language: None,
             base_string_table: yarn_project.text_table(),

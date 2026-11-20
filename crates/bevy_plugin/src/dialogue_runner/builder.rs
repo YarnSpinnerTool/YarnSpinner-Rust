@@ -36,7 +36,6 @@ impl DialogueRunnerBuilder {
             commands: YarnCommands::builtin_commands(commands),
             compilation: yarn_project.compiled_file().clone(),
             localizations: yarn_project.localizations().cloned(),
-            asset_server: yarn_project.asset_server.clone(),
         }
     }
 

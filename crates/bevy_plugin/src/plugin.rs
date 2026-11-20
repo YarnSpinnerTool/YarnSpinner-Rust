@@ -112,9 +112,9 @@ pub struct DeferredYarnSpinnerPlugin;
 impl Plugin for DeferredYarnSpinnerPlugin {
     fn build(&self, app: &mut App) {
         app.register_yarn_types()
-            .register_sub_plugins()
             .register_watching_for_changes()
-            .register_asset_root();
+            .register_asset_root()
+            .register_sub_plugins();
     }
 }
 
