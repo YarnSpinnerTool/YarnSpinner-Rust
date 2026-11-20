@@ -144,8 +144,7 @@ pub mod prelude {
         line_provider::{AssetProvider, LineAssets, TextProvider},
         localization::{Localization, Localizations},
         plugin::{
-            ManualYarnSpinnerPlugin, ProjectYarnSpinnerPlugin, YarnFileSource, YarnProjectSource,
-            YarnSpinnerPlugin, YarnSpinnerSystemSet,
+            ProjectYarnSpinnerPlugin, YarnProjectSource, YarnSpinnerPlugin, YarnSpinnerSystemSet,
         },
         project::YarnProject,
     };

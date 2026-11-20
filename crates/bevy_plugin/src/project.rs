@@ -4,7 +4,6 @@ use bevy::asset::AssetPath;
 use bevy::platform::collections::{HashMap, HashSet};
 use bevy::prelude::*;
 use std::fmt::Debug;
-use std::iter;
 use yarnspinner::core::CompiledFile;
 
 mod compilation;
@@ -170,23 +169,10 @@ impl YarnProject {
 /// using [`YarnSpinnerPlugin::deferred`]. If you know the Yarn files at the
 /// start of the game, you should use [`YarnSpinnerPlugin::with_yarn_sources`]
 /// instead.
-#[derive(Debug, Clone, PartialEq, Eq, Message)]
+#[derive(Debug, Clone, PartialEq, Eq, Message, Default)]
 pub struct LoadYarnProjectEvent {
     pub(crate) yarnproject: Option<AssetPath<'static>>,
     pub(crate) localizations: Option<Localizations>,
-    pub(crate) yarn_files: HashSet<YarnFileSource>,
-}
-
-// TODO: Don't glob yarn files by default. Populate this from the .yarnproject instead.
-#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-impl Default for LoadYarnProjectEvent {
-    fn default() -> Self {
-        Self {
-            yarnproject: None,
-            localizations: None,
-            yarn_files: HashSet::from_iter([YarnFileSource::Folder(DEFAULT_ASSET_DIR.into())]),
-        }
-    }
 }
 
 impl LoadYarnProjectEvent {
@@ -195,48 +181,6 @@ impl LoadYarnProjectEvent {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
-    }
-
-    /// See [`YarnSpinnerPlugin::with_yarn_sources`].
-    #[must_use]
-    pub fn with_yarn_sources<T, U>(yarn_files: T) -> Self
-    where
-        T: IntoIterator<Item = U>,
-        U: Into<YarnFileSource>,
-    {
-        let yarn_files = yarn_files
-            .into_iter()
-            .map(|yarn_file| yarn_file.into())
-            .collect();
-        Self {
-            yarnproject: None,
-            localizations: None,
-            yarn_files,
-        }
-    }
-
-    /// See [`YarnSpinnerPlugin::with_yarn_source`].
-    #[must_use]
-    pub fn with_yarn_source(yarn_file_source: impl Into<YarnFileSource>) -> Self {
-        Self::with_yarn_sources(iter::once(yarn_file_source))
-    }
-
-    /// See [`ManualYarnSpinnerPlugin::add_yarn_source`].
-    #[must_use]
-    pub fn add_yarn_source(mut self, yarn_file: impl Into<YarnFileSource>) -> Self {
-        self.yarn_files.insert(yarn_file.into());
-        self
-    }
-
-    /// See [`YarnSpinnerPlugin::add_yarn_sources`].
-    #[must_use]
-    pub fn add_yarn_sources(
-        mut self,
-        yarn_files: impl IntoIterator<Item = impl Into<YarnFileSource>>,
-    ) -> Self {
-        self.yarn_files
-            .extend(yarn_files.into_iter().map(|yarn_file| yarn_file.into()));
-        self
     }
 
     /// See [`ManualYarnSpinnerPlugin::with_localizations`].
@@ -248,18 +192,9 @@ impl LoadYarnProjectEvent {
     }
 }
 
-impl<T, U> From<T> for LoadYarnProjectEvent
-where
-    T: IntoIterator<Item = U>,
-    U: Into<YarnFileSource>,
-{
-    fn from(yarn_files: T) -> Self {
-        Self::with_yarn_sources(yarn_files)
-    }
-}
-
 #[derive(Debug, Clone, Resource, Default)]
 pub(crate) struct WatchingForChanges(pub(crate) bool);
 
 // TODO: This should be a resource, not hardcoded.
+// ACTUALLY: This will be removed entirely once we recursively scan the assets directory.
 pub(crate) const DEFAULT_ASSET_DIR: &str = "dialogue";

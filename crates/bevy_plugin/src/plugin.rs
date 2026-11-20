@@ -4,92 +4,17 @@ use crate::project::{LoadYarnProjectEvent, WatchingForChanges};
 use bevy::asset::io::file::FileAssetReader;
 use bevy::prelude::*;
 use std::path::PathBuf;
-pub use yarn_file_source::YarnFileSource;
 pub use yarn_project_source::YarnProjectSource;
 
-mod yarn_file_source;
 mod yarn_project_source;
 
 /// The plugin that provides all Yarn Spinner functionality. This is split into
-/// three APIs: [`ManualYarnSpinnerPlugin`], [`ProjectYarnSpinnerPlugin`], and
+/// two APIs, [`ProjectYarnSpinnerPlugin`], and
 /// [`DeferredYarnSpinnerPlugin`]. Each specifies their own manner of loading in
 /// `.yarn` files. See their documentation for more details.
 #[derive(Debug, Default)]
 pub struct YarnSpinnerPlugin;
 impl YarnSpinnerPlugin {
-    /// This API will return [`ManualYarnSpinnerPlugin`] for backwards compatibility.
-    /// See [`YarnSpinnerPlugin::manual`].
-    // Eventually switch this to prefer yarnproject loading.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-    #[expect(
-        clippy::new_ret_no_self,
-        reason = "Returns ManualYarnSpinnerPlugin because YarnSpinnerPlugin is just a convenient front for a multifacted API."
-    )]
-    pub fn new() -> ManualYarnSpinnerPlugin {
-        Self::manual()
-    }
-
-    /// Creates a new plugin that loads Yarn files from the given sources.
-    /// All Yarn files will be shared across [`DialogueRunner`]s.
-    /// If hot reloading is turned on via the \"file_watcher\" feature of Bevy,
-    /// these Yarn files will be recompiled if they change during runtime.
-    ///
-    /// See [`YarnFileSource`] for more information on where Yarn files can be loaded from.
-    ///
-    /// # Example
-    ///
-    /// ```rust
-    /// use bevy_yarnspinner::prelude::*;
-    /// let plugin = YarnSpinnerPlugin::with_yarn_sources([
-    ///    YarnFileSource::file("some_dialogue.yarn"),
-    ///    YarnFileSource::file("some_other_dialogue.yarn"),
-    /// ]);
-    /// ```
-    #[must_use]
-    pub fn with_yarn_sources<T, U>(yarn_files: T) -> ManualYarnSpinnerPlugin
-    where
-        T: IntoIterator<Item = U>,
-        U: Into<YarnFileSource>,
-    {
-        ManualYarnSpinnerPlugin {
-            project: LoadYarnProjectEvent::with_yarn_sources(yarn_files),
-        }
-    }
-
-    /// Creates a new plugin that loads Yarn files from the given source.
-    /// All Yarn files will be shared across [`DialogueRunner`]s.
-    /// If hot reloading is turned on via the \"file_watcher\" feature of Bevy,
-    /// these Yarn files will be recompiled if they change during runtime.
-    ///
-    /// See [`YarnFileSource`] for more information on where Yarn files can be loaded from.
-    ///
-    /// Calling this with [`YarnFileSource::folder`] and passing `"dialogue"` is equivalent to calling [`YarnSpinnerPlugin::new`].
-    ///
-    /// # Example
-    ///
-    /// ```rust
-    /// use bevy_yarnspinner::prelude::*;
-    /// let plugin = YarnSpinnerPlugin::with_yarn_source(YarnFileSource::folder("yarn_files"));
-    /// ```
-    #[must_use]
-    pub fn with_yarn_source(
-        yarn_file_source: impl Into<YarnFileSource>,
-    ) -> ManualYarnSpinnerPlugin {
-        ManualYarnSpinnerPlugin {
-            project: LoadYarnProjectEvent::with_yarn_source(yarn_file_source),
-        }
-    }
-
-    /// Use this API if you want to manually specify the project settings,
-    /// rather than using a `.yarnproject` file.
-    /// By default, the [`ManualYarnSpinnerPlugin`] will recursively search
-    /// the `assets/dialogue` directory for `.yarn` files.
-    /// This will fail on wasm and android;
-    /// use [`ManualYarnSpinnerPlugin::with_yarn_sources`] instead.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-    pub fn manual() -> ManualYarnSpinnerPlugin {
-        ManualYarnSpinnerPlugin::default()
-    }
     /// Use this API to load yarn files from a `.yarnproject` file.
     pub fn from_yarnproject(source: impl Into<YarnProjectSource>) -> ProjectYarnSpinnerPlugin {
         ProjectYarnSpinnerPlugin::new(source.into())
@@ -103,124 +28,9 @@ impl YarnSpinnerPlugin {
     }
 }
 
-/// In general, you'll want to create this by searching for Yarn files in
-/// "assets/dialogue", which [`ManualYarnSpinnerPlugin::new`] does under the hood. You
-/// can also provide a list of Yarn files to load via
-/// [`ManualYarnSpinnerPlugin::with_yarn_sources`]. If you however do not know the
-/// paths to any files nor have them in-memory at the start of the program, use
-/// [`YarnSpinnerPlugin::deferred`] instead to later load the files by sending a
-/// [`LoadYarnProjectEvent`].
-///
-/// Needs to be added after the [`AssetPlugin`] which is usually added as part
-/// of the [`DefaultPlugins`].
-///
-/// ## Example
-///
-/// ```no_run
-/// use bevy::prelude::*;
-/// use bevy_yarnspinner::prelude::*;
-///
-/// App::new()
-///     .add_plugins(DefaultPlugins)
-///     // Load all Yarn files from the "assets/dialogue" folder by default.
-///     .add_plugins(YarnSpinnerPlugin::manual());
-/// ```
-///
-/// Note that the above does not work on Wasm or Android, since Bevy cannot
-/// query folders on these platforms. See [`ManualYarnSpinnerPlugin::new`] for
-/// more information.
-///
-/// For more information on how this plugin interacts with the rest of the
-/// crate, see the crate-level documentation.
-#[derive(Debug)]
-#[cfg_attr(
-    not(any(target_arch = "wasm32", target_os = "android")),
-    derive(Default)
-)]
-pub struct ManualYarnSpinnerPlugin {
-    project: LoadYarnProjectEvent,
-}
-
 /// The [`SystemSet`] containing all systems used by the [`YarnSpinnerPlugin`].
 #[derive(Debug, Default, Clone, Copy, SystemSet, Eq, PartialEq, Hash)]
 pub struct YarnSpinnerSystemSet;
-
-impl ManualYarnSpinnerPlugin {
-    /// Creates a new plugin that loads Yarn files from the folder "assets/dialogue" when not on Wasm or Android.
-    /// Otherwise this panics since Bevy cannot query folders on these platforms.
-    /// Use [`ManualYarnSpinnerPlugin::with_yarn_source`] or [`ManualYarnSpinnerPlugin::with_yarn_sources`] there instead.
-    ///
-    /// All Yarn files will be shared across [`DialogueRunner`]s.
-    /// If hot reloading is turned on via the \"file_watcher\" feature of Bevy,
-    /// these Yarn files will be recompiled if they change during runtime.
-    ///
-    /// Calling this is equivalent to calling [`ManualYarnSpinnerPlugin::with_yarn_source`] with a [`YarnFileSource::folder`] of `"dialogue"`.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-    #[must_use]
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// See [`YarnSpinnerPlugin::with_yarn_sources`]
-    #[must_use]
-    pub fn with_yarn_sources<T, U>(yarn_files: T) -> Self
-    where
-        T: IntoIterator<Item = U>,
-        U: Into<YarnFileSource>,
-    {
-        Self {
-            project: LoadYarnProjectEvent::with_yarn_sources(yarn_files),
-        }
-    }
-
-    /// See [`YarnSpinnerPlugin::with_yarn_source`]
-    #[must_use]
-    pub fn with_yarn_source(yarn_file_source: impl Into<YarnFileSource>) -> Self {
-        Self {
-            project: LoadYarnProjectEvent::with_yarn_source(yarn_file_source),
-        }
-    }
-
-    /// Adds a Yarn file source to the files that will be loaded and compiled.
-    #[must_use]
-    pub fn add_yarn_source(mut self, yarn_file: impl Into<YarnFileSource>) -> Self {
-        self.project = self.project.add_yarn_source(yarn_file);
-        self
-    }
-
-    /// Adds multiple Yarn file source to the files that will be loaded and compiled.
-    #[must_use]
-    pub fn add_yarn_sources(
-        mut self,
-        yarn_files: impl IntoIterator<Item = impl Into<YarnFileSource>>,
-    ) -> Self {
-        self.project = self.project.add_yarn_sources(yarn_files);
-        self
-    }
-
-    /// Sets supported localizations. See [`Localizations`] for more information about the format.
-    /// By default, no localizations are used.
-    #[must_use]
-    pub fn with_localizations(mut self, localizations: impl Into<Option<Localizations>>) -> Self {
-        self.project = self.project.with_localizations(localizations);
-        self
-    }
-}
-
-impl Plugin for ManualYarnSpinnerPlugin {
-    fn build(&self, app: &mut App) {
-        assert!(
-            !self.project.yarn_files.is_empty(),
-            "Cannot initialize Yarn Spinner plugin because no Yarn files were specified. \
-        Did you call `ManualYarnSpinnerPlugin::default()` without any Yarn file sources? \
-        If you really want to load no Yarn files right now and do that later, use `YarnSpinnerPlugin::deferred()` instead.\
-        If you wanted to load from the default directory instead, use `YarnSpinnerPlugin::manual()`."
-        );
-        app.add_plugins(DeferredYarnSpinnerPlugin)
-            .world_mut()
-            .write_message(self.project.clone());
-    }
-}
 
 #[derive(Resource)]
 struct AllYarnProjectsLoaded;
@@ -267,7 +77,6 @@ impl Plugin for ProjectYarnSpinnerPlugin {
 fn watch_yarnproject_load(
     mut commands: Commands,
     handles: Res<YarnProjectHandles>,
-    file_assets: Res<Assets<YarnProjectFile>>,
     asset_server: Res<AssetServer>,
 ) {
     let source = handles.0.id();
@@ -284,14 +93,8 @@ fn watch_yarnproject_load(
     }
     commands.insert_resource(AllYarnProjectsLoaded);
 
-    let file = file_assets.get(source).unwrap();
     commands.write_message(LoadYarnProjectEvent {
         yarnproject: handles.0.path().cloned(),
-        yarn_files: file
-            .files
-            .iter()
-            .map(|h| YarnFileSource::Handle(h.clone()))
-            .collect(),
         // TODO: Enabling this fails because we need to generate the line numbers.
         // This will come with ysc support.
         localizations: None, //Some(localizations),
