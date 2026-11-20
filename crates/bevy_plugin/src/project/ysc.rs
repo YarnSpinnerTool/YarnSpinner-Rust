@@ -222,7 +222,7 @@ fn build_yarn_project(
                 Some(result) => result?,
             };
             let files = std::mem::take(&mut yarn_files_being_loaded.0);
-            commands.insert_resource(YarnProject::new(&config, files, compilation, &asset_server));
+            commands.insert_resource(YarnProject::new(&config, compilation, &asset_server));
             info!("Compiled Yarn project with ysc.");
             return Ok(());
         }

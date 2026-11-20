@@ -23,6 +23,10 @@ pub struct YarnProjectFile {
     pub(crate) files: HashSet<Handle<YarnFile>>,
     #[dependency]
     pub(crate) program: Handle<YscProgram>,
+    #[dependency]
+    pub(crate) lines: Handle<YscLines>,
+    #[dependency]
+    pub(crate) metadata: Handle<YscMetadata>,
 }
 
 impl YarnProjectFile {
@@ -72,8 +76,16 @@ impl AssetLoader for YarnProjectFileLoader {
         let file_name = load_context.path().path().to_owned();
         let file_name = file_name.file_name().unwrap().to_string_lossy();
 
-        // must be precompiled -- .yarnc must exist
-        let program_name = file_name.replace(".yarn", ".yarnc");
+        // must be precompiled
+        let lines_name = file_name.replace(".yarnproject", "-Lines.csv");
+        let lines_path = parent_folder.path().join(lines_name);
+        let lines = load_context.load::<YscLines>(lines_path);
+
+        let metadata_name = file_name.replace(".yarnproject", "-Metadata.csv");
+        let metadata_path = parent_folder.path().join(metadata_name);
+        let metadata = load_context.load::<YscMetadata>(metadata_path);
+
+        let program_name = file_name.replace(".yarnproject", ".yarnc");
         let program_path = parent_folder.path().join(program_name);
         let program = load_context.load::<YscProgram>(program_path);
 
@@ -107,6 +119,8 @@ impl AssetLoader for YarnProjectFileLoader {
             project: project.with_path(asset_path.path().to_path_buf()),
             files,
             program,
+            lines,
+            metadata,
         })
     }
     fn extensions(&self) -> &[&str] {

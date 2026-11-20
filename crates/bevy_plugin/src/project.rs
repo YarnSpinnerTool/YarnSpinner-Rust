@@ -50,6 +50,9 @@ pub(crate) fn apply_compiled_file(
 #[derive(Debug, Clone, Copy, Hash, Eq, PartialEq, SystemSet)]
 pub(crate) struct CompilationSystemSet;
 
+#[derive(Resource, Debug)]
+pub struct YarnProjectRegistry(HashMap<YarnProjectFile, YarnProject>);
+
 /// The compiled Yarn project built from the Yarn files passed to the
 /// [`YarnSpinnerPlugin`], or, in the deferred loading case, the Yarn files
 /// passed to the [`LoadYarnProjectEvent`].
@@ -74,7 +77,6 @@ pub(crate) struct CompilationSystemSet;
 /// ```
 #[derive(Resource, Debug)]
 pub struct YarnProject {
-    pub(crate) yarn_files: HashSet<Handle<YarnFile>>,
     pub(crate) compilation: CompiledFile,
     pub(crate) localizations: Option<Localizations>,
     pub(crate) asset_server: SkipDebug<AssetServer>,
@@ -84,24 +86,15 @@ pub struct YarnProject {
 impl YarnProject {
     pub(crate) fn new(
         config: &YarnProjectConfigToLoad,
-        yarn_files: HashSet<Handle<YarnFile>>,
         compilation: CompiledFile,
         asset_server: &AssetServer,
     ) -> Self {
         YarnProject {
-            yarn_files,
             compilation,
             localizations: config.localizations.clone().flatten(),
             asset_server: SkipDebug(asset_server.clone()),
             watching_for_changes: config.watching_for_changes,
         }
-    }
-
-    /// Iterates over the [`YarnFile`]s that were used to compile this project.
-    /// These will be the files passed to the [`YarnSpinnerPlugin`] or the
-    /// [`LoadYarnProjectEvent`].
-    pub fn yarn_files(&self) -> impl Iterator<Item = &Handle<YarnFile>> {
-        self.yarn_files.iter()
     }
 
     /// Returns the underlying [`CompiledFile`] of this project. This is

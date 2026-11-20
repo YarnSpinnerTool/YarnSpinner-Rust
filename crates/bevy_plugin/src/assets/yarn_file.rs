@@ -13,12 +13,6 @@ use bevy::asset::{AssetLoader, LoadContext};
 pub struct YarnFile {
     file_name: String,
     source: String,
-    #[dependency]
-    #[serde(skip)]
-    lines: Handle<YscLines>,
-    #[dependency]
-    #[serde(skip)]
-    metadata: Handle<YscMetadata>,
 }
 
 impl YarnFile {
@@ -62,19 +56,6 @@ impl AssetLoader for YarnFileAssetLoader {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes).await?;
 
-        let parent_folder = load_context.path().parent().unwrap();
-        let file_name = load_context.path().path().to_owned();
-        let file_name = file_name.file_name().unwrap().to_string_lossy();
-
-        // must be precompiled -- -Lines.csv and -Metadata.csv must exist.
-        let lines_name = file_name.replace(".yarn", "-Lines.csv");
-        let lines_path = parent_folder.path().join(lines_name);
-        let lines = load_context.load::<YscLines>(lines_path);
-
-        let metadata_name = file_name.replace(".yarn", "-Metadata.csv");
-        let metadata_path = parent_folder.path().join(metadata_name);
-        let metadata = load_context.load::<YscMetadata>(metadata_path);
-
         let source = String::from_utf8(bytes)?;
         let file_name = load_context
             .path()
@@ -84,12 +65,7 @@ impl AssetLoader for YarnFileAssetLoader {
             .ok_or_else(|| anyhow::anyhow!("Yarn file name is missing or not valid UTF-8"))?
             .to_owned();
 
-        Ok(YarnFile {
-            file_name,
-            source,
-            lines,
-            metadata,
-        })
+        Ok(YarnFile { file_name, source })
     }
 
     fn extensions(&self) -> &[&str] {
