@@ -1,5 +1,4 @@
 use crate::prelude::*;
-use crate::project::DEFAULT_ASSET_DIR;
 use bevy::prelude::*;
 use std::iter;
 use std::path::PathBuf;
@@ -73,49 +72,8 @@ pub struct Localization {
     pub language: Language,
     /// The path to the strings file for this localization inside the `assets` folder.
     /// Defaults to `dialogue/{language}.strings.csv`. So, for the language "de-CH", you'd end up with "assets/dialogue/de-CH.strings.csv".
-    pub strings_file: PathBuf,
+    pub strings_file: Option<PathBuf>,
     /// The path to the subdirectory containing the assets for this localization inside the `assets` folder.
     /// Defaults to `dialogue/{language}/`.  So, for the language "de-CH", you'd end up with "assets/dialogue/de-CH/".
-    pub assets_sub_folder: PathBuf,
-}
-
-impl<T> From<T> for Localization
-where
-    Language: From<T>,
-{
-    fn from(language: T) -> Self {
-        Self::with_language(language)
-    }
-}
-
-impl Localization {
-    /// Creates a new [`Localization`] with the given language.
-    /// Can also be created from types that implement [`Into<Language>`], like this:
-    /// ```rust
-    /// # use bevy::prelude::*;
-    /// # use bevy_yarnspinner::prelude::*;
-    /// let localization: Localization = "de-CH".into();
-    /// ```
-    pub fn with_language(language: impl Into<Language>) -> Self {
-        let language = language.into();
-        let strings_file = PathBuf::from(format!("{DEFAULT_ASSET_DIR}/{language}.strings.csv"));
-        let assets_sub_folder = PathBuf::from(format!("{DEFAULT_ASSET_DIR}/{language}/"));
-        Self {
-            language,
-            strings_file,
-            assets_sub_folder,
-        }
-    }
-
-    /// Sets the path to the strings file for this localization inside the `assets` folder.
-    pub fn with_strings_file(mut self, strings_file: impl Into<PathBuf>) -> Self {
-        self.strings_file = strings_file.into();
-        self
-    }
-
-    /// Sets the path to the subdirectory containing the assets for this localization inside the `assets` folder.
-    pub fn with_assets_sub_folder(mut self, assets_sub_folder: impl Into<PathBuf>) -> Self {
-        self.assets_sub_folder = assets_sub_folder.into();
-        self
-    }
+    pub assets_sub_folder: Option<PathBuf>,
 }

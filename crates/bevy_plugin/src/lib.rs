@@ -104,7 +104,6 @@ mod fmt_utils;
 mod line_provider;
 mod localization;
 mod plugin;
-mod project;
 mod utils;
 pub use anyhow::{Error, Result};
 
@@ -132,16 +131,13 @@ pub mod prelude {
     #[cfg(feature = "audio_assets")]
     pub use crate::default_impl::AudioAssetProvider;
     pub use crate::{
-        assets::yarnproject::YarnProjectFile,
+        assets::yarnproject::YarnProject,
         commands::{YarnCommand, YarnCommands},
         default_impl::FileExtensionAssetProvider,
         dialogue_runner::{DialogueOption, DialogueRunner, DialogueRunnerBuilder, LocalizedLine},
         line_provider::{AssetProvider, LineAssets, TextProvider},
         localization::{Localization, Localizations},
-        plugin::{
-            ProjectYarnSpinnerPlugin, YarnProjectSource, YarnSpinnerPlugin, YarnSpinnerSystemSet,
-        },
-        project::YarnProject,
+        plugin::{YarnSpinnerPlugin, YarnSpinnerSystemSet},
     };
     pub(crate) use crate::{localization::StringsFile, utils::*};
     pub(crate) use anyhow::Error;
@@ -167,9 +163,3 @@ pub use yarnspinner::prelude::{
     TextProvider as UnderlyingTextProvider, YarnAnalysisContext,
     YarnCommand as UnderlyingYarnCommand, YarnLine as UnderlyingYarnLine,
 };
-
-pub mod deferred_loading {
-    //! Contains types needed for the deferred loading functionality, which is used when the list of Yarn files is not immediately available at startup.
-    pub use crate::plugin::DeferredYarnSpinnerPlugin;
-    pub use crate::project::LoadYarnProjectEvent;
-}

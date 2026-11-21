@@ -5,7 +5,7 @@ use utils::prelude::*;
 mod utils;
 
 #[derive(Resource)]
-struct ProjectHandle(Handle<YarnProjectFile>);
+struct ProjectHandle(Handle<YarnProject>);
 
 #[test]
 fn loads_yarnproject_as_asset() {
@@ -25,7 +25,7 @@ fn loads_yarnproject_as_asset() {
 fn check_project(
     handle: Res<ProjectHandle>,
     asset_server: Res<AssetServer>,
-    projects: Res<Assets<YarnProjectFile>>,
+    projects: Res<Assets<YarnProject>>,
     mut commands: Commands,
 ) {
     let state = asset_server.load_state(&handle.0);

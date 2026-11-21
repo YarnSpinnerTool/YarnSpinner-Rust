@@ -1,32 +1,34 @@
 use std::{
+    io::Read,
     path::{Path, PathBuf},
-    process::ExitStatus,
+    process::{ExitStatus, Stdio},
 };
 
 use crate::{plugin::AssetRoot, prelude::*};
 use anyhow::ensure;
 use bevy::{
     asset::{
-        AssetLoader, AssetPath, LoadContext,
-        io::{ErasedAssetReader, Reader, embedded::GetAssetServer},
+        AssetLoader, AsyncReadExt, LoadContext,
+        io::{Reader, embedded::GetAssetServer},
     },
     platform::collections::HashMap,
     prelude::*,
-    tasks::futures_lite::StreamExt,
 };
 use yarnspinner::core::{YscLines, YscMetadata};
 
-/// A .yarnproject file.
+/// A .yarnproject file, loaded alongside all of its dependent files.
+/// If asset hot reloading is enabled, the loader for this asset will recompile the yarnproject
+/// whenever it or any of its globbed yarn files are changed.
 #[derive(Debug, Clone, PartialEq, Reflect, Asset)]
 #[reflect(Debug, PartialEq)]
-pub struct YarnProjectFile {
+pub struct YarnProject {
     /// Raw project file, see [`yarnspinner::core::Project`]
     project: Project,
     /// Compiled data loaded from *-Lines.csv, *-Metadata.csv, and *.yarnc files.
     compiled: CompiledFile,
 }
 
-impl YarnProjectFile {
+impl YarnProject {
     /// Gets the asset's underlying [`Project`]
     pub fn project(&self) -> &Project {
         &self.project
@@ -76,29 +78,25 @@ impl YarnProjectFile {
         self.project().path.clone().unwrap()
     }
 
-    /// Returns the [`Localizations`] of this project, if any.
-    pub fn localizations(&self) -> Option<Localizations> {
+    /// Returns the [`Localizations`] of this project.
+    pub fn localizations(&self) -> Localizations {
         let base_localization: Localization = (&self.project.base_language).into();
         let path = self.path();
+        let path = path.parent().unwrap();
         let translations = self
             .project
             .localisation
             .iter()
-            .filter_map(|(language, info)| {
-                info.strings
-                    .as_ref()
-                    .zip(info.assets.as_ref())
-                    .map(|(strings, assets)| Localization {
-                        language: language.into(),
-                        strings_file: path.join(strings),
-                        assets_sub_folder: path.join(assets),
-                    })
+            .map(|(language, info)| Localization {
+                language: language.into(),
+                strings_file: info.strings.as_ref().map(|p| path.join(p)),
+                assets_sub_folder: info.assets.as_ref().map(|p| path.join(p)),
             })
             .collect();
-        Some(Localizations {
+        Localizations {
             base_localization,
             translations,
-        })
+        }
     }
 
     /// Constructs a [`DialogueRunner`] from this project using all defaults of
@@ -135,7 +133,7 @@ impl FromWorld for YarnProjectFileLoader {
 }
 
 impl AssetLoader for YarnProjectFileLoader {
-    type Asset = YarnProjectFile;
+    type Asset = YarnProject;
     type Settings = ();
     type Error = anyhow::Error;
     async fn load(
@@ -158,11 +156,6 @@ impl AssetLoader for YarnProjectFileLoader {
         let file_name = file_name.file_name().unwrap().to_string_lossy();
 
         let asset_path = load_context.path().clone();
-        let project_dir = asset_path
-            .path()
-            .parent()
-            .unwrap_or(Path::new(""))
-            .to_path_buf();
         let source = self
             .asset_server
             .get_source(asset_path.source().clone_owned())?;
@@ -170,25 +163,13 @@ impl AssetLoader for YarnProjectFileLoader {
         // recompile on change if watching
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         if self.asset_server.watching_for_changes() {
-            let mut found = Vec::new();
-            walk(source.reader(), &project_dir, &mut found).await?;
-
-            let files = found
-                .into_iter()
-                .filter_map(|p| {
-                    p.strip_prefix(&project_dir)
-                        .is_ok_and(|rel| project.is_matching_path_relative(rel))
-                        .then_some(
-                            AssetPath::from_path_buf(p)
-                                .with_source(asset_path.source().clone_owned()),
-                        )
-                })
-                .collect::<Vec<_>>();
-
             // mark the assets as dependencies without loading them as full assets.
             // we dont need the full file because we only read output from the compiled data.
-            for file in files {
-                load_context.read_asset_bytes(file).await?;
+            let sources = self.ysc_settings.list_sources(asset_path.path())?;
+            for filepath in sources {
+                load_context
+                    .read_asset_bytes(parent_folder.path().join(filepath))
+                    .await?;
             }
 
             let exit_status = self
@@ -202,22 +183,28 @@ impl AssetLoader for YarnProjectFileLoader {
             );
         }
 
-        // load in precompiled assets
-        // again, these don't need to be Assets. keeps the load atomic.
+        // load in compilaation artifacts. these don't need to be Assets --
+        // Doing it this way keeps the load atomic. note: using
+        // load_context.read_asset_bytes here would cause an infinite loop after
+        // ysc compilation, so just read directly.
+
         let lines_name = file_name.replace(".yarnproject", "-Lines.csv");
         let lines_path = parent_folder.path().join(lines_name);
-        let lines = load_context.read_asset_bytes(lines_path).await?;
-        let lines = YscLines::from_bytes(&lines)?;
+        let mut bytes = vec![];
+        source.reader().read(&lines_path).await?.read(&mut bytes);
+        let lines = YscLines::from_bytes(&bytes)?;
 
         let metadata_name = file_name.replace(".yarnproject", "-Metadata.csv");
         let metadata_path = parent_folder.path().join(metadata_name);
-        let metadata = load_context.read_asset_bytes(metadata_path).await?;
-        let metadata = YscMetadata::from_bytes(&metadata)?;
+        let mut bytes = vec![];
+        source.reader().read(&metadata_path).await?.read(&mut bytes);
+        let metadata = YscMetadata::from_bytes(&bytes)?;
 
         let program_name = file_name.replace(".yarnproject", ".yarnc");
         let program_path = parent_folder.path().join(program_name);
-        let program = load_context.read_asset_bytes(program_path).await?;
-        let program = YarnProgram::from_bytes(&program)?;
+        let mut bytes = vec![];
+        source.reader().read(&program_path).await?.read(&mut bytes);
+        let program = YarnProgram::from_bytes(&bytes)?;
 
         let compiled = CompiledFile {
             program,
@@ -225,7 +212,7 @@ impl AssetLoader for YarnProjectFileLoader {
             metadata,
         };
 
-        Ok(YarnProjectFile {
+        Ok(YarnProject {
             project: project.with_path(asset_path.path().to_path_buf()),
             compiled,
         })
@@ -235,27 +222,10 @@ impl AssetLoader for YarnProjectFileLoader {
     }
 }
 
-async fn walk(
-    reader: &dyn ErasedAssetReader,
-    dir: &Path,
-    out: &mut Vec<PathBuf>,
-) -> Result<(), Error> {
-    let mut stack = vec![dir.to_path_buf()];
-    while let Some(dir) = stack.pop() {
-        let mut entries = reader.read_directory(&dir).await?;
-        while let Some(path) = entries.next().await {
-            if reader.is_directory(&path).await? {
-                stack.push(path);
-            } else {
-                out.push(path);
-            }
-        }
-    }
-    Ok(())
-}
-
 /// Parameters passed to `ysc`.
 /// Insert this resource before the project loads to override the defaults.
+/// Includes helper functions for running (synchronous) calls to ysc. To run
+/// these async, use an [`IoTaskPool`](bevy::tasks::IoTaskPool)
 #[derive(Debug, Clone, PartialEq, Eq, Resource, Reflect)]
 #[reflect(Debug, Resource, Default, PartialEq)]
 pub struct YscSettings {
@@ -273,27 +243,48 @@ impl Default for YscSettings {
     }
 }
 impl YscSettings {
-    /// Compiles a .yarnproject file.
-    pub(crate) fn compile(&self, file_path: PathBuf) -> std::io::Result<ExitStatus> {
+    /// Compiles a .yarnproject file. Equivalent to running `ysc compile
+    /// $FILE_PATH -o $PARENT_DIR`, where `$PARENT_DIR` is the directory which
+    /// contains `$FILE_PATH`
+    pub fn compile<P: AsRef<Path>>(&self, file_path: P) -> std::io::Result<ExitStatus> {
         let root = file_path
+            .as_ref()
             .parent()
             .ok_or(std::io::Error::other("Parent does not exist."))?;
 
         std::process::Command::new(&self.ysc_path)
             .args([
                 "compile",
-                &file_path.to_string_lossy(),
+                &file_path.as_ref().to_string_lossy(),
                 "-o",
                 &root.to_string_lossy(),
             ])
             .spawn()?
             .wait()
     }
+
+    /// Returns a vec of all the included .yarn files within the yarnproject,
+    /// relative to the .yarnproject. Equivalent to running `ysc list-sources
+    /// $FILE_PATH`
+    pub fn list_sources<P: AsRef<Path>>(&self, file_path: P) -> std::io::Result<Vec<String>> {
+        let mut child = std::process::Command::new(&self.ysc_path)
+            .args(["list-sources", &file_path.as_ref().to_string_lossy()])
+            .stdout(Stdio::piped())
+            .spawn()?;
+        let res = child.wait()?;
+        if !res.success() {
+            return std::io::Result::Err(std::io::Error::other("ysc failed"));
+        }
+        let mut stdout = child.stdout.take().expect("handle should be present");
+        let mut buf = String::new();
+        stdout.read_to_string(&mut buf);
+        Ok(buf.split("\n").map(|s| s.to_owned()).collect::<Vec<_>>())
+    }
 }
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<YscSettings>()
-        .init_asset::<YarnProjectFile>()
-        .register_asset_reflect::<YarnProjectFile>()
+        .init_asset::<YarnProject>()
+        .register_asset_reflect::<YarnProject>()
         .init_asset_loader::<YarnProjectFileLoader>();
 }
