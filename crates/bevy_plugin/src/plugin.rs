@@ -126,8 +126,7 @@ trait YarnApp {
 }
 impl YarnApp for App {
     fn register_yarn_types(&mut self) -> &mut Self {
-        self.register_type::<YarnFile>()
-            .register_type::<LineId>()
+        self.register_type::<LineId>()
             .register_type::<yarnspinner::core::Position>()
             .register_type::<YarnValue>()
             .register_type::<yarnspinner::core::InvalidOpCodeError>()

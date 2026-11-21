@@ -111,14 +111,18 @@ impl UnderlyingTextProvider for StringsFileTextProvider {
 
 impl StringsFileTextProvider {
     /// Create a new text provider from a Yarn project. This will be done for you when using [`YarnProject::create_dialogue_runner`] or [`YarnProject::build_dialogue_runner`].
-    pub fn from_yarn_project(yarn_project: &YarnProject) -> Self {
+    pub fn from_yarn_project(asset_server: AssetServer, yarn_project: &YarnProjectFile) -> Self {
         Self {
-            localizations: yarn_project.localizations.clone(),
+            localizations: yarn_project.localizations().clone(),
             language: None,
-            base_string_table: yarn_project.text_table(),
+            base_string_table: yarn_project
+                .texts()
+                .map(|(k, v)| (k.to_owned(), v.to_owned()))
+                .collect(),
             strings_file_handle: None,
             translation_string_table: None,
             event_cursor: Default::default(),
+            asset_server: SkipDebug(asset_server),
         }
     }
     fn set_language_invalidating_translation(&mut self, language: impl Into<Option<Language>>) {

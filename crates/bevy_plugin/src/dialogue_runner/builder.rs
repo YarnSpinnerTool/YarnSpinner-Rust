@@ -25,7 +25,10 @@ pub struct DialogueRunnerBuilder {
 
 impl DialogueRunnerBuilder {
     #[must_use]
-    pub(crate) fn from_yarn_project(yarn_project: &YarnProject, commands: &mut Commands) -> Self {
+    pub(crate) fn from_yarn_project(
+        yarn_project: &YarnProjectFile,
+        commands: &mut Commands,
+    ) -> Self {
         Self {
             variable_storage: Box::new(MemoryVariableStorage::new()),
             text_provider: SharedTextProvider::new(StringsFileTextProvider::from_yarn_project(

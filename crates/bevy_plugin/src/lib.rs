@@ -131,13 +131,8 @@ pub mod prelude {
 
     #[cfg(feature = "audio_assets")]
     pub use crate::default_impl::AudioAssetProvider;
-    pub use crate::project::YscSettings;
     pub use crate::{
-        assets::{
-            yarn_file::YarnFile,
-            yarnc::{YscLines, YscMetadata, YscProgram},
-            yarnproject::YarnProjectFile,
-        },
+        assets::yarnproject::YarnProjectFile,
         commands::{YarnCommand, YarnCommands},
         default_impl::FileExtensionAssetProvider,
         dialogue_runner::{DialogueOption, DialogueRunner, DialogueRunnerBuilder, LocalizedLine},

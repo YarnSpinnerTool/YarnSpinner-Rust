@@ -1,16 +1,10 @@
-use crate::prelude::*;
+use crate::{prelude::*};
 use bevy::asset::{AsAssetId, AssetPath};
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use std::fmt::Debug;
 
-mod compilation;
-pub(crate) mod ysc;
-pub(crate) use compilation::{CompilationStep, YarnFilesBeingLoaded, YarnProjectConfigToLoad};
-pub use ysc::YscSettings;
-
 pub(crate) fn plugin(app: &mut App) {
-    app.add_plugins((compilation::plugin, ysc::plugin));
     app.add_message::<LoadYarnProjectEvent>();
 }
 
@@ -45,12 +39,7 @@ pub struct YarnProjectRegistry(HashMap<YarnProjectFile, YarnProject>);
 #[derive(Component, Debug)]
 pub struct YarnProject {
     pub(crate) localizations: Option<Localizations>,
-    pub(crate) watching_for_changes: bool,
     pub(crate) project_file: Handle<YarnProjectFile>,
-    // cloned  from YarnProjectFile
-    pub(crate) lines: Handle<YscLines>,
-    pub(crate) metadata: Handle<YscMetadata>,
-    pub(crate) program: Handle<YscProgram>,
 }
 impl AsAssetId for YarnProject {
     type Asset = YarnProjectFile;
@@ -60,21 +49,21 @@ impl AsAssetId for YarnProject {
 }
 
 impl YarnProject {
-    /// May fail if the handle to the project file is dead.
-    pub(crate) fn new(
-        config: &YarnProjectConfigToLoad,
-        project_file: Handle<YarnProjectFile>,
-        files: &Res<Assets<YarnProjectFile>>,
-    ) -> Option<Self> {
-        let file = files.get(&project_file)?;
-        Some(YarnProject {
-            localizations: config.localizations.clone().flatten(),
-            watching_for_changes: config.watching_for_changes,
-            lines: file.lines.clone(),
-            metadata: file.metadata.clone(),
-            program: file.program.clone(),
+    /// Creates a new [`YarnProject`] from a loaded [`YarnProjectFile`].
+    /// By default, has no localizations and does not watch for changes.
+    /// See [Self::with_localizations], [Self::with_watching_for_changes].
+    pub fn new(project_file: Handle<YarnProjectFile>) -> Self {
+        YarnProject {
+            localizations: None,
             project_file,
-        })
+        }
+    }
+    /// Builder for [`YarnProject`]: sets localization values.
+    pub fn with_localizations(self, localizations: Localizations) -> Self {
+        Self {
+            localizations: Some(localizations),
+            ..self
+        }
     }
 
     /// Returns the [`Localizations`] of this project, if any. These come from
@@ -84,28 +73,14 @@ impl YarnProject {
         self.localizations.as_ref()
     }
 
-    /// Constructs a [`DialogueRunner`] from this project using all defaults of
-    /// [`DialogueRunnerBuilder`] . This is a convenience method for calling
-    /// [`DialogueRunnerBuilder::build`] on an unconfigured builder returned by
-    /// [`YarnProject::build_dialogue_runner`].
-    pub fn create_dialogue_runner(&self, commands: &mut Commands) -> DialogueRunner {
-        self.build_dialogue_runner(commands).build()
-    }
-
-    /// Constructs a [`DialogueRunnerBuilder`] that can be used to customize the
-    /// construction of a [`DialogueRunner`] from this project.
-    pub fn build_dialogue_runner(&self, commands: &mut Commands) -> DialogueRunnerBuilder {
-        DialogueRunnerBuilder::from_yarn_project(self, commands)
-    }
-
     /// Returns the metadata associated with the given [`LineId`], if any. This
     /// can also be accessed on a given [`LocalizedLine`] via its `metadata`
     /// field.
     pub fn line_metadata<'a>(
         &self,
         line_id: &LineId,
-        metadata: &'a Res<Assets<YscMetadata>>,
     ) -> Option<&'a [String]> {
+        self.project_file.line_metadata()
         let metadata = metadata.get(self.metadata.id())?;
         metadata.0.tags(line_id)
     }

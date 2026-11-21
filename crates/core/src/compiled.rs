@@ -10,6 +10,7 @@ use crate::prelude::*;
 
 /// A bundle of data for a yarn file as output from `ysc`. Useful for loading in
 /// precompiled assets.
+#[cfg_attr(feature = "bevy", derive(Reflect))]
 #[derive(Debug, Clone, PartialEq)]
 pub struct CompiledFile {
     /// The [`Program`] associated with a single yarn file.
