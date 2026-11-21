@@ -59,6 +59,7 @@ impl YarnProject {
     pub fn node_headers<'a>(&'a self, node_name: &str) -> Option<HashMap<&'a str, Vec<&'a str>>> {
         self.compiled
             .program
+            .program()
             .nodes
             .get(node_name)?
             .headers
@@ -80,7 +81,11 @@ impl YarnProject {
 
     /// Returns the [`Localizations`] of this project.
     pub fn localizations(&self) -> Localizations {
-        let base_localization: Localization = (&self.project.base_language).into();
+        let base_localization = Localization {
+            language: self.project.base_language.clone().into(),
+            strings_file: None,
+            assets_sub_folder: None,
+        };
         let path = self.path();
         let path = path.parent().unwrap();
         let translations = self
@@ -165,22 +170,16 @@ impl AssetLoader for YarnProjectFileLoader {
         if self.asset_server.watching_for_changes() {
             // mark the assets as dependencies without loading them as full assets.
             // we dont need the full file because we only read output from the compiled data.
-            let sources = self.ysc_settings.list_sources(asset_path.path())?;
+            let path = self.asset_root.join(load_context.path().path());
+            let sources = self.ysc_settings.list_sources(&path)?;
             for filepath in sources {
                 load_context
                     .read_asset_bytes(parent_folder.path().join(filepath))
                     .await?;
             }
 
-            let exit_status = self
-                .ysc_settings
-                .compile(self.asset_root.join(load_context.path().path()))?;
-
-            ensure!(
-                exit_status.success(),
-                "ysc failed to compile {}",
-                load_context.path()
-            );
+            let exit_status = self.ysc_settings.compile(&path)?;
+            ensure!(exit_status.success(), "ysc failed to compile {path:?}",);
         }
 
         // load in compilation artifacts. these don't need to be Assets. Doing
@@ -251,18 +250,16 @@ impl YscSettings {
     /// relative to the .yarnproject. Equivalent to running `ysc list-sources
     /// $FILE_PATH`
     pub fn list_sources<P: AsRef<Path>>(&self, file_path: P) -> std::io::Result<Vec<String>> {
-        let mut child = std::process::Command::new(&self.ysc_path)
+        let child = std::process::Command::new(&self.ysc_path)
             .args(["list-sources", &file_path.as_ref().to_string_lossy()])
             .stdout(Stdio::piped())
             .spawn()?;
-        let res = child.wait()?;
-        if !res.success() {
+        let res = child.wait_with_output()?;
+        if !res.status.success() {
             return std::io::Result::Err(std::io::Error::other("ysc failed"));
         }
-        let mut stdout = child.stdout.take().expect("handle should be present");
-        let mut buf = String::new();
-        stdout.read_to_string(&mut buf);
-        Ok(buf.split("\n").map(|s| s.to_owned()).collect::<Vec<_>>())
+        let buf = String::from_utf8(res.stdout).map_err(|e| std::io::Error::other(e))?;
+        Ok(buf.lines().map(|s| s.to_owned()).collect::<Vec<_>>())
     }
 }
 

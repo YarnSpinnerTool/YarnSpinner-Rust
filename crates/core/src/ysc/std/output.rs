@@ -44,7 +44,7 @@ impl CompiledFile {
         };
 
         let (path, bytes) = read(".yarnc")?;
-        let program = Program::from_bytes(&bytes)
+        let program = YscProgram::from_slice(&bytes)
             .map_err(|source| ReadCompiledError::Program { path, source })?;
 
         let (path, bytes) = read("-Lines.csv")?;

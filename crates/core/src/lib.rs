@@ -13,12 +13,6 @@ extern crate alloc;
 #[cfg(feature = "std")]
 extern crate std;
 
-/// Types needed for YSC interactions which are NOT no_std compatible.
-/// This is usually because they require filesystem interactions.
-#[cfg(feature = "std")]
-pub mod ysc;
-
-mod compiled;
 mod feature_gates;
 mod generated;
 mod internal_value;
@@ -26,6 +20,7 @@ mod library;
 mod line_id;
 mod operator;
 mod position;
+mod ysc;
 
 pub mod types;
 mod yarn_fn;
@@ -35,9 +30,6 @@ pub mod prelude {
     //! Types and functions used all throughout the runtime.
     #[cfg(any(feature = "bevy", feature = "serde"))]
     pub use crate::feature_gates::*;
-
-    #[cfg(feature = "std")]
-    pub use crate::ysc::*;
 
     // Re-export alloc types for internal use only
     pub(crate) use crate::{
@@ -50,7 +42,6 @@ pub mod prelude {
     };
 
     pub use crate::{
-        compiled::*,
         generated::{
             DecodeError, Header, Instruction, InvalidOpCodeError, Node, Operand, Program,
             instruction::OpCode, operand::Value as OperandValue,
@@ -63,5 +54,6 @@ pub mod prelude {
         types::Type,
         yarn_fn::*,
         yarn_value::*,
+        ysc::*,
     };
 }

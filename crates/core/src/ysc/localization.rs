@@ -1,0 +1,95 @@
+use core::fmt::Display;
+
+use crate::prelude::*;
+use icu_locale_core::LanguageIdentifier;
+
+/// IETF BCP 47 code.
+/// The default is "en-US".
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "bevy", derive(Reflect), reflect(opaque, Debug, PartialEq, Hash, Clone))]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct Language(pub(crate) LanguageIdentifier);
+impl Language {
+    /// Creates a new `Language` from a string. Panics if the string is not a valid IETF BCP 47 code.
+    pub fn new(language: impl Into<String>) -> Self {
+        let language = language.into();
+        Self(language.parse().unwrap())
+    }
+}
+
+impl Display for Language {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl Default for Language {
+    fn default() -> Self {
+        "en-US".into()
+    }
+}
+
+impl<T> From<T> for Language
+where
+    String: From<T>,
+{
+    fn from(language: T) -> Self {
+        let language: String = language.into();
+        Self::new(language)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "bevy", derive(bevy::prelude::Reflect))]
+pub struct StringsFileRecord {
+    /// The language that the line is written in.
+    pub(crate) language: Language,
+    /// The line ID for this line. This value will be the same across all localizations.
+    pub(crate) id: LineId,
+    /// The text of this line, in the language specified by [`language`](StringsFileRecord::language).
+    pub(crate) text: String,
+    /// The name of the Yarn script in which this line was originally found.
+    pub(crate) file: String,
+    /// The name of the node in which this line was originally found.
+    ///
+    /// This node can be found in the file indicated by [`file`](StringsFileRecord::file).
+    pub(crate) node: String,
+
+    /// The 1-indexed line number in the file indicated by [`file`](StringsFileRecord::file) at
+    /// which the original version of this line can be found.
+    pub(crate) line_number: usize,
+    /// A string used as part of a mechanism for checking if translated
+    /// versions of this string are out of date.
+    ///
+    /// This field contains the first 8 characters of the SHA-256 hash of
+    /// the line's text as it appeared in the base localization CSV file.
+    ///
+    /// When a new StringTableEntry is created in a localized CSV file for a
+    /// .Yarn file, the Lock value is copied over from the base CSV file,
+    /// and used for the translated entry.
+    ///
+    /// Because the base localization CSV is regenerated every time the
+    /// .Yarn file is imported, the base localization Lock value will change
+    /// if a line's text changes. This means that if the base lock and
+    /// translated lock differ, the translated line is out of date, and
+    /// needs to be updated.
+    pub(crate) lock: Lock,
+    /// A comment used to describe this line to translators.
+    pub(crate) comment: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "bevy", derive(bevy::prelude::Reflect))]
+pub(crate) struct Lock(String);
+
+#[cfg(not(feature = "bevy"))]
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct StringsFile(hashbrown::HashMap<LineId, StringsFileRecord>);
+
+#[cfg(feature = "bevy")]
+#[derive(Debug, Clone, PartialEq, bevy::prelude::Reflect)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct StringsFile(bevy::platform::collections::HashMap<LineId, StringsFileRecord>);

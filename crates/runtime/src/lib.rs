@@ -18,7 +18,6 @@ mod command;
 mod dialogue;
 mod dialogue_option;
 mod events;
-mod language;
 mod line;
 pub mod markup;
 mod pluralization;
