@@ -48,11 +48,11 @@ impl CompiledFile {
             .map_err(|source| ReadCompiledError::Program { path, source })?;
 
         let (path, bytes) = read("-Lines.csv")?;
-        let lines = YscLines::from_bytes(&bytes)
+        let lines = YscLines::from_slice(&bytes)
             .map_err(|source| ReadCompiledError::Csv { path, source })?;
 
         let (path, bytes) = read("-Metadata.csv")?;
-        let metadata = YscMetadata::from_bytes(&bytes)
+        let metadata = YscMetadata::from_slice(&bytes)
             .map_err(|source| ReadCompiledError::Csv { path, source })?;
 
         Ok(Self {

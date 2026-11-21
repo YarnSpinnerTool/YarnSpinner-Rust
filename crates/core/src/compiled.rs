@@ -14,7 +14,7 @@ use crate::prelude::*;
 #[derive(Debug, Clone, PartialEq)]
 pub struct CompiledFile {
     /// The [`Program`] associated with a single yarn file.
-    pub program: Program,
+    pub program: YscProgram,
     /// Compiled [`YscLine`] data, as read from a `*-Lines.csv` file.
     pub lines: YscLines,
     /// Compiled [`MetadataLine`]s for a yarn file.
@@ -31,6 +31,14 @@ impl CompiledFile {
     pub fn line_metadata(&self, line_id: &LineId) -> Option<&[String]> {
         self.metadata.tags(line_id)
     }
+}
+
+/// Constructs this struct from a slice of bytes.
+pub trait FromSlice: Sized {
+    /// The error associated with this operation.
+    type Error: core::error::Error;
+    /// Constructs this struct from a slice of bytes.
+    fn from_slice(slice: &[u8]) -> core::result::Result<Self, Self::Error>;
 }
 
 /// A CSV file failed to parse.
@@ -127,9 +135,10 @@ impl Deref for YscLines {
         &self.0
     }
 }
-impl YscLines {
+impl FromSlice for YscLines {
+    type Error = CsvParseError;
     /// Generates [`YscLines`] from a CSV file, read in as bytes.
-    pub fn from_bytes(input: &[u8]) -> core::result::Result<YscLines, CsvParseError> {
+    fn from_slice(input: &[u8]) -> core::result::Result<YscLines, Self::Error> {
         let csv = Csv::<5>::from_bytes(input)?;
         let mut this = Self(vec![]);
         for (count, record) in csv.0.into_iter().enumerate() {
@@ -158,7 +167,7 @@ fn test_line_parsing() {
 id,text,file,node,lineNumber
 line:123abc,"Hello World!",fake/path/hello_world.yarn,HelloWorld,3
 "#;
-    let lines = YscLines::from_bytes(bytes.as_bytes()).unwrap();
+    let lines = YscLines::from_slice(bytes.as_bytes()).unwrap();
     assert!(!lines.is_empty());
     assert_eq!(
         lines.first().unwrap(),
@@ -201,9 +210,11 @@ impl YscMetadata {
         let idx = self.tags.get(line_id)?;
         self.lines.get(*idx).map(|line| line.tags.as_slice())
     }
-
+}
+impl FromSlice for YscMetadata {
+    type Error = CsvParseError;
     /// Generates [`YscMetadata`] from a CSV file, read in as bytes.
-    pub fn from_bytes(bytes: &[u8]) -> core::result::Result<Self, CsvParseError> {
+    fn from_slice(bytes: &[u8]) -> core::result::Result<Self, CsvParseError> {
         let csv = Csv::<4>::from_bytes(bytes)?;
         let mut this = Self::default();
         for (count, record) in csv.0.into_iter().enumerate() {
@@ -237,7 +248,7 @@ fn test_metadata_parsing() {
 id,node,lineNumber,tags
 line:123abc,Start,3,a b c
 "#;
-    let metadata = YscMetadata::from_bytes(bytes.as_bytes()).unwrap();
+    let metadata = YscMetadata::from_slice(bytes.as_bytes()).unwrap();
     assert!(!metadata.lines.is_empty());
     let tags = ["a", "b", "c"]
         .iter()
@@ -264,7 +275,7 @@ fn test_metadata_no_tags() {
 id,node,lineNumber,tags
 line:123abc,Start,3,
 "#;
-    let metadata = YscMetadata::from_bytes(bytes.as_bytes()).unwrap();
+    let metadata = YscMetadata::from_slice(bytes.as_bytes()).unwrap();
     assert!(!metadata.lines.is_empty());
     assert_eq!(
         metadata.lines.first().unwrap(),
@@ -279,4 +290,27 @@ line:123abc,Start,3,
         metadata.tags(&LineId("line:123abc".to_string())),
         Some(vec![].as_slice())
     );
+}
+
+/// Wrapper around [`Program`]
+#[derive(Debug, PartialEq, Clone)]
+#[cfg_attr(feature = "bevy", derive(Reflect))]
+pub struct YscProgram(Program);
+
+impl YscProgram {
+    /// Get the inner program
+    pub fn program(&self) -> &Program {
+        &self.0
+    }
+    /// Mutably get the inner program
+    pub fn program_mut(&mut self) -> &mut Program {
+        &mut self.0
+    }
+}
+impl FromSlice for YscProgram {
+    type Error = DecodeError;
+
+    fn from_slice(slice: &[u8]) -> core::result::Result<Self, Self::Error> {
+        Program::from_bytes(slice).map(Self)
+    }
 }

@@ -25,7 +25,7 @@ pub mod prelude {
 pub mod core {
     //! Core types and traits that are used by the runtime and by engine integrations.
     pub use yarnspinner_core::prelude::{
-        CURRENT_PROJECT_FILE_VERSION, CompiledFile, CsvParseError, DecodeError, Header,
+        CURRENT_PROJECT_FILE_VERSION, CompiledFile, CsvParseError, DecodeError, FromSlice, Header,
         Instruction, IntoYarnValueFromNonYarnValue, InvalidOpCodeError, Library, LineId,
         MetadataLine, Node, Position, Program, Project, ReadCompiledError, SUPPORTED_YSC_VERSION,
         Type, UntypedYarnFn, YarnFn, YarnFnParam, YarnFnParamItem, YarnValue, YarnValueCastError,

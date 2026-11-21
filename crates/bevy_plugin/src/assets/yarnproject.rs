@@ -9,12 +9,12 @@ use anyhow::ensure;
 use bevy::{
     asset::{
         AssetLoader, AsyncReadExt, LoadContext,
-        io::{Reader, embedded::GetAssetServer},
+        io::{ErasedAssetReader, Reader, embedded::GetAssetServer},
     },
     platform::collections::HashMap,
     prelude::*,
 };
-use yarnspinner::core::{YscLines, YscMetadata};
+use yarnspinner::core::{FromSlice, YscLines, YscMetadata};
 
 /// A .yarnproject file, loaded alongside all of its dependent files.
 /// If asset hot reloading is enabled, the loader for this asset will recompile the yarnproject
@@ -43,7 +43,7 @@ impl YarnProject {
     }
     /// Gets the asset's [`YarnProgram`]
     pub fn program(&self) -> &YarnProgram {
-        &self.compiled.program
+        &self.compiled.program.program()
     }
     /// Gets line metadata, i.e. tags
     pub fn line_metadata(&self, line_id: &LineId) -> Option<&[String]> {
@@ -183,28 +183,12 @@ impl AssetLoader for YarnProjectFileLoader {
             );
         }
 
-        // load in compilaation artifacts. these don't need to be Assets --
-        // Doing it this way keeps the load atomic. note: using
-        // load_context.read_asset_bytes here would cause an infinite loop after
-        // ysc compilation, so just read directly.
-
-        let lines_name = file_name.replace(".yarnproject", "-Lines.csv");
-        let lines_path = parent_folder.path().join(lines_name);
-        let mut bytes = vec![];
-        source.reader().read(&lines_path).await?.read(&mut bytes);
-        let lines = YscLines::from_bytes(&bytes)?;
-
-        let metadata_name = file_name.replace(".yarnproject", "-Metadata.csv");
-        let metadata_path = parent_folder.path().join(metadata_name);
-        let mut bytes = vec![];
-        source.reader().read(&metadata_path).await?.read(&mut bytes);
-        let metadata = YscMetadata::from_bytes(&bytes)?;
-
-        let program_name = file_name.replace(".yarnproject", ".yarnc");
-        let program_path = parent_folder.path().join(program_name);
-        let mut bytes = vec![];
-        source.reader().read(&program_path).await?.read(&mut bytes);
-        let program = YarnProgram::from_bytes(&bytes)?;
+        // load in compilation artifacts. these don't need to be Assets. Doing
+        // it this way keeps the load atomic.
+        let reader = source.reader();
+        let lines = load_dep("-Lines.csv", asset_path.path(), reader).await?;
+        let metadata = load_dep("-Metadata.csv", asset_path.path(), reader).await?;
+        let program = load_dep(".yarnc", asset_path.path(), reader).await?;
 
         let compiled = CompiledFile {
             program,
@@ -280,6 +264,30 @@ impl YscSettings {
         stdout.read_to_string(&mut buf);
         Ok(buf.split("\n").map(|s| s.to_owned()).collect::<Vec<_>>())
     }
+}
+
+/// Loads in extra file types without marking them as load dependencies.
+async fn load_dep<T: FromSlice, P: AsRef<Path>>(
+    suffix: &str,
+    yarnproject_path: P,
+    reader: &dyn ErasedAssetReader,
+) -> Result<T, anyhow::Error>
+where
+    T::Error: Send + Sync + 'static,
+{
+    let yarnproject_path = yarnproject_path.as_ref();
+    let name = yarnproject_path
+        .to_string_lossy()
+        .replace(".yarnproject", suffix);
+    let path = yarnproject_path
+        .parent()
+        .expect("parent must exist")
+        .join(name);
+    let mut bytes = vec![];
+    // note: using load_context.read_asset_bytes here would cause an
+    // infinite loop after ysc compilation, so just read directly.
+    reader.read(&path).await?.read(&mut bytes).await?;
+    T::from_slice(&bytes).map_err(|e| anyhow::Error::from(e))
 }
 
 pub fn plugin(app: &mut App) {

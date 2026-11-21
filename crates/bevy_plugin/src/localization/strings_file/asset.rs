@@ -32,10 +32,6 @@ impl AssetLoader for StringsFileAssetLoader {
         let strings_file = StringsFile::new_with_single_language(records?)?;
         Ok(strings_file)
     }
-
-    fn extensions(&self) -> &[&str] {
-        &["strings.csv"]
-    }
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, Default, Serialize, Deserialize, Asset, TypePath)]
