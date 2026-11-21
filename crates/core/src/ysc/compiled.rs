@@ -12,7 +12,7 @@ use crate::prelude::*;
 /// precompiled assets.
 #[cfg_attr(feature = "bevy", derive(Reflect))]
 #[derive(Debug, Clone, PartialEq)]
-pub struct CompiledFile {
+pub struct CompiledProject {
     /// The [`Program`] associated with a single yarn file.
     pub program: YscProgram,
     /// Compiled [`YscLine`] data, as read from a `*-Lines.csv` file.
@@ -21,7 +21,7 @@ pub struct CompiledFile {
     pub metadata: YscMetadata,
 }
 
-impl CompiledFile {
+impl CompiledProject {
     /// Iterates over each line's [`LineId`] and its base-language text.
     pub fn texts(&self) -> impl Iterator<Item = (&LineId, &str)> {
         self.lines.iter().map(|line| (&line.id, line.text.as_str()))
@@ -305,6 +305,10 @@ impl YscProgram {
     /// Mutably get the inner program
     pub fn program_mut(&mut self) -> &mut Program {
         &mut self.0
+    }
+    /// Takes the inner Program.
+    pub fn take(self) -> Program {
+        self.0
     }
 }
 impl FromSlice for YscProgram {

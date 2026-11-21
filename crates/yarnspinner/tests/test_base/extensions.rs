@@ -1,9 +1,9 @@
 use crate::prelude::*;
 use std::path::Path;
 use std::process::Command;
-use yarnspinner::core::CompiledFile;
+use yarnspinner::core::CompiledProject;
 
-pub fn compile(inputs: &[&Path]) -> Result<CompiledFile, String> {
+pub fn compile(inputs: &[&Path]) -> Result<CompiledProject, String> {
     let output_dir = tempfile::tempdir().unwrap();
     let output = Command::new("ysc")
         .arg("compile")
@@ -28,17 +28,17 @@ pub fn compile(inputs: &[&Path]) -> Result<CompiledFile, String> {
         _ => "Output".to_owned(),
     };
 
-    Ok(CompiledFile::read(output_dir.path(), &name).unwrap())
+    Ok(CompiledProject::read(output_dir.path(), &name).unwrap())
 }
 
-pub fn compile_file(path: impl AsRef<Path>) -> CompiledFile {
+pub fn compile_file(path: impl AsRef<Path>) -> CompiledProject {
     let path = path.as_ref();
     compile(&[path]).unwrap_or_else(|e| panic!("Failed to compile {}:\n{e}", path.display()))
 }
 
 /// Wraps `source` in a `Start` node and compiles it with `ysc`.
 /// cf [`create_test_node`]
-pub fn compile_test_source(source: &str) -> Result<CompiledFile, String> {
+pub fn compile_test_source(source: &str) -> Result<CompiledProject, String> {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("input.yarn");
     std::fs::write(&path, create_test_node(source)).unwrap();

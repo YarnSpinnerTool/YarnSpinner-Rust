@@ -20,7 +20,7 @@ fn test_variable_storage_extended_with_program_initial_values() {
         Box::new(MemoryVariableStorage::new()),
         Box::new(StringTableTextProvider::new()),
     );
-    dialogue.replace_program(result.program);
+    dialogue.replace_program(result.program.take());
 
     let variable_storage = dialogue.variable_storage();
     assert_eq!(

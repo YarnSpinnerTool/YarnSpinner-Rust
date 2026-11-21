@@ -19,7 +19,7 @@ fn test_node_exists() {
     let result = compile_file(path);
 
     let mut dialogue = test_base.dialogue;
-    dialogue.replace_program(result.program);
+    dialogue.replace_program(result.program.take());
     assert!(dialogue.node_exists("Sally"));
 
     // Test clearing everything
@@ -88,7 +88,7 @@ fn test_missing_node() {
     let result = compile_file(path);
 
     let mut test_base = TestBase::new()
-        .with_program(result.program)
+        .with_program(result.program.take())
         .with_runtime_errors_do_not_cause_failure();
     let result = test_base.dialogue.set_node("THIS NODE DOES NOT EXIST");
     assert!(result.is_err());
@@ -102,7 +102,7 @@ fn test_getting_current_node_name() {
     let result = compile_file(path);
 
     let mut dialogue = test_base.dialogue;
-    dialogue.replace_program(result.program);
+    dialogue.replace_program(result.program.take());
 
     // dialogue should not be running yet
     assert!(dialogue.current_node().is_none());
@@ -143,7 +143,7 @@ fn test_getting_tags() {
 
     let result = compile_file(path);
 
-    test_base = test_base.with_program(result.program);
+    test_base = test_base.with_program(result.program.take());
     let dialogue = &test_base.dialogue;
 
     let tags = dialogue.get_tags_for_node("LearnMore").unwrap();
@@ -158,7 +158,7 @@ fn test_getting_headers() {
 
     let result = compile_file(path);
 
-    test_base = test_base.with_program(result.program);
+    test_base = test_base.with_program(result.program.take());
     let dialogue = &test_base.dialogue;
 
     let headers = dialogue.get_headers_for_node("LearnMore").unwrap();

@@ -1,12 +1,16 @@
 use core::fmt::Display;
 
 use crate::prelude::*;
-use icu_locale_core::LanguageIdentifier;
+use icu_locale_core::{LanguageIdentifier, Locale};
 
 /// IETF BCP 47 code.
 /// The default is "en-US".
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "bevy", derive(Reflect), reflect(opaque, Debug, PartialEq, Hash, Clone))]
+#[cfg_attr(
+    feature = "bevy",
+    derive(Reflect),
+    reflect(opaque, Debug, PartialEq, Hash, Clone)
+)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Language(pub(crate) LanguageIdentifier);
 impl Language {
@@ -14,6 +18,14 @@ impl Language {
     pub fn new(language: impl Into<String>) -> Self {
         let language = language.into();
         Self(language.parse().unwrap())
+    }
+    /// Gets the inner [`LanguageIdentifier`]
+    pub fn id(&self) -> &LanguageIdentifier {
+        &self.0
+    }
+    /// Gets the locale, consuming self.
+    pub fn to_locale(self) -> Locale {
+        self.0.into()
     }
 }
 

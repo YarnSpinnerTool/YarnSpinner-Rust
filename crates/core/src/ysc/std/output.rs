@@ -31,7 +31,7 @@ pub enum ReadCompiledError {
     },
 }
 
-impl CompiledFile {
+impl CompiledProject {
     /// Reads `{dir}/{name}.yarnc`, `{dir}/{name}-Lines.csv` and `{dir}/{name}-Metadata.csv`,
     /// as written by `ysc compile <inputs> -o {dir}`.
     pub fn read(dir: impl AsRef<Path>, name: &str) -> Result<Self, ReadCompiledError> {

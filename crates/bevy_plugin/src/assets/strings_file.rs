@@ -7,7 +7,7 @@ use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use bevy::reflect::TypePath;
 
-pub(crate) fn strings_file_asset_plugin(app: &mut App) {
+pub(crate) fn plugin(app: &mut App) {
     app.init_asset::<StringsFile>()
         .init_asset_loader::<StringsFileAssetLoader>();
 }

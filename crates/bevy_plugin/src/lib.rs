@@ -102,7 +102,7 @@ mod commands;
 mod dialogue_runner;
 mod fmt_utils;
 mod line_provider;
-mod localization;
+mod localizations;
 mod plugin;
 mod utils;
 pub use anyhow::{Error, Result};
@@ -143,8 +143,8 @@ pub mod prelude {
     pub(crate) use anyhow::Error;
     pub(crate) use serde::{Deserialize, Serialize};
     pub use yarnspinner::core::{
-        CURRENT_PROJECT_FILE_VERSION, CompiledFile, MetadataLine, Project, SUPPORTED_YSC_VERSION,
-        YscLine,
+        CURRENT_PROJECT_FILE_VERSION, CompiledProject, MetadataLine, Project,
+        SUPPORTED_YSC_VERSION, YscLine,
     };
     pub(crate) use yarnspinner::prelude::*;
     pub use yarnspinner::prelude::{

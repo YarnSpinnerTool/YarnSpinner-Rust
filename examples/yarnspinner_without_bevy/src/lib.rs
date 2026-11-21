@@ -16,7 +16,7 @@ use anyhow::anyhow;
 use crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Layout};
 use ratatui::style::{Color, Stylize};
-use yarnspinner::core::{CompiledFile, IntoYarnValueFromNonYarnValue, LineId, YarnFn, YarnValue};
+use yarnspinner::core::{CompiledProject, IntoYarnValueFromNonYarnValue, LineId, YarnFn, YarnValue};
 use yarnspinner::runtime::{
     Dialogue, DialogueEvent, Line, MemoryVariableStorage, StringTableTextProvider,
 };
@@ -48,7 +48,7 @@ impl TuiDialogueRunner {
         start_node: &str,
     ) -> anyhow::Result<TuiDialogueRunner> {
         // should be compiled ahead of time
-        let compiled = CompiledFile::read(compiled_dir, name)?;
+        let compiled = CompiledProject::read(compiled_dir, name)?;
 
         let base_language_string_table: HashMap<LineId, String> = compiled
             .texts()

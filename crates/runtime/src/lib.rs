@@ -45,7 +45,6 @@ pub mod prelude {
         dialogue::{Dialogue, DialogueError},
         dialogue_option::*,
         events::*,
-        language::*,
         line::*,
         markup::MarkupParseError,
         text_provider::*,

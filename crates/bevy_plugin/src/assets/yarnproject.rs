@@ -25,7 +25,7 @@ pub struct YarnProject {
     /// Raw project file, see [`yarnspinner::core::Project`]
     project: Project,
     /// Compiled data loaded from *-Lines.csv, *-Metadata.csv, and *.yarnc files.
-    compiled: CompiledFile,
+    compiled: CompiledProject,
 }
 
 impl YarnProject {
@@ -165,7 +165,7 @@ impl AssetLoader for YarnProjectFileLoader {
             .asset_server
             .get_source(asset_path.source().clone_owned())?;
 
-        // recompile on change if watching
+        // all ysc calls go here
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         if self.asset_server.watching_for_changes() {
             // mark the assets as dependencies without loading them as full assets.
@@ -189,7 +189,7 @@ impl AssetLoader for YarnProjectFileLoader {
         let metadata = load_dep("-Metadata.csv", asset_path.path(), reader).await?;
         let program = load_dep(".yarnc", asset_path.path(), reader).await?;
 
-        let compiled = CompiledFile {
+        let compiled = CompiledProject {
             program,
             lines,
             metadata,

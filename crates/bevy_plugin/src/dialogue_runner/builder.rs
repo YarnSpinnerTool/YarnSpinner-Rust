@@ -6,7 +6,7 @@ use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use std::any::{Any, TypeId};
 use std::fmt::Debug;
-use yarnspinner::core::CompiledFile;
+use yarnspinner::core::CompiledProject;
 
 pub(crate) fn dialogue_runner_builder_plugin(_app: &mut App) {}
 
@@ -18,7 +18,7 @@ pub struct DialogueRunnerBuilder {
     asset_providers: HashMap<TypeId, Box<dyn AssetProvider>>,
     library: YarnLibrary,
     commands: YarnCommands,
-    compilation: CompiledFile,
+    compilation: CompiledProject,
     localizations: Option<Localizations>,
     asset_server: SkipDebug<AssetServer>,
 }

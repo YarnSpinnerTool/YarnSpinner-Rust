@@ -13,7 +13,7 @@ pub(crate) struct Pluralization {
 impl Pluralization {
     pub(crate) fn new(language: impl Into<Language>) -> Self {
         let language = language.into();
-        let locale: Locale = language.0.into();
+        let locale: Locale = language.to_locale();
         let locale: PluralRulesPreferences = locale.into();
         let cardinal_rules = PluralRules::try_new(locale, PluralRuleType::Cardinal.into()).unwrap();
         let ordinal_rules = PluralRules::try_new(locale, PluralRuleType::Ordinal.into()).unwrap();

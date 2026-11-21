@@ -37,7 +37,10 @@ fn test_merging_nodes() {
     let result_sally = compile_file(&sally_path);
     let result_sally_and_ship = compile(&[&sally_path, &ship_path]).unwrap();
 
-    Program::combine(vec![result_sally.program, result_sally_and_ship.program]);
+    Program::combine(vec![
+        result_sally.program.take(),
+        result_sally_and_ship.program.take(),
+    ]);
 }
 
 #[test]
@@ -74,7 +77,7 @@ fn test_end_of_notes_with_options_not_added() {
 fn test_node_headers() {
     let path = test_data_path().join("Headers.yarn");
     let result = compile_file(&path);
-    let program = &result.program;
+    let program = &result.program.take();
     assert_eq!(program.nodes.len(), 6);
 
     for tag in &["one", "two", "three"].map(|s| s.to_owned()) {

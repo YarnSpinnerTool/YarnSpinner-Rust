@@ -110,12 +110,12 @@ impl TestBase {
     }
 
     #[must_use]
-    pub fn with_compiled(self, compiled: CompiledFile) -> Self {
+    pub fn with_compiled(self, compiled: CompiledProject) -> Self {
         let string_table = compiled
             .texts()
             .map(|(id, text)| (id.clone(), text.to_owned()))
             .collect();
-        self.with_program(compiled.program)
+        self.with_program(compiled.program.take())
             .with_string_table(string_table)
     }
 

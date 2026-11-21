@@ -4,8 +4,6 @@ use bevy::asset::io::file::FileAssetReader;
 use bevy::prelude::*;
 use std::path::PathBuf;
 
-mod yarn_project_source;
-
 /// The plugin that provides all Yarn Spinner functionality.
 /// This plugin will recursively search the assets root for .yarnproject files
 /// and load them as [`YarnProjectFile`] assets.
