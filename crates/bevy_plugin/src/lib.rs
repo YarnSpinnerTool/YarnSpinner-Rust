@@ -8,6 +8,7 @@
 //! The main types you will interact with are:
 //! - [`YarnSpinnerPlugin`]: The plugin registering all systems and types.
 //! - [`YarnProject`]: An [`Asset`](bevy::asset::Asset) loaded from a `.yarnproject` file, containing the compiled Yarn project.
+//! - [`YarnProjects`]: A [`Resource`](bevy::prelude::Resource) mapping each [`YarnProjectSource`] you loaded to its [`YarnProject`] handles.
 //! - [`DialogueRunners`]: A [`SystemParam`](bevy::ecs::system::SystemParam) to create, find and control [`DialogueRunner`]s.
 //! - [`DialogueRunner`]: The [`Component`](bevy::prelude::Component) running through the Yarn files and sending events for things you should draw on the screen.
 //!
@@ -37,8 +38,8 @@
 //! ## Example
 //!
 //! The main workflow is as follows:
-//! - Register the [`YarnSpinnerPlugin`]
-//! - Load your `.yarnproject` file with the [`AssetServer`](bevy::asset::AssetServer) and keep the handle around.
+//! - Register the [`YarnSpinnerPlugin`] with the [`YarnProjectSource`]s to load.
+//! - Look up a project's handle in [`YarnProjects`].
 //! - Once [`DialogueRunners::is_ready`] returns `true`, spawn a [`DialogueRunner`] for it with [`DialogueRunners`].
 //!
 //! The following example is adapted from the [hello world example](https://github.com/YarnSpinnerTool/YarnSpinner-Rust/blob/main/examples/bevy_yarnspinner/src/bin/hello_world.rs).
@@ -58,20 +59,18 @@
 //! // Use the example dialogue view to see the dialogue in action. Requires the `bevy_yarnspinner_example_dialogue_view` crate.
 //! // use bevy_yarnspinner_example_dialogue_view::prelude::*;
 //!
-//! /// The project this game runs dialogue from.
-//! #[derive(Resource)]
-//! struct Dialogue(Handle<YarnProject>);
-//!
 //! fn main() {
 //!     let mut app = App::new();
 //!     app.add_plugins((
 //!         // Yarn Spinner loads projects through the asset server, so it must come after `AssetPlugin`.
 //!         DefaultPlugins,
-//!         YarnSpinnerPlugin,
+//!         YarnSpinnerPlugin::with_projects([
+//!             YarnProjectSource::file("hello.yarnproject")
+//!             ]),
 //!         // Initialize the bundled example UI. Requires the `bevy_yarnspinner_example_dialogue_view` crate.
 //!         // ExampleYarnSpinnerDialogueViewPlugin::new(),
 //!     ))
-//!     .add_systems(Startup, (setup_camera, load_project))
+//!     .add_systems(Startup, setup_camera)
 //!     // Spawn the dialogue once the project has loaded
 //!     .add_systems(
 //!         Update,
@@ -84,14 +83,13 @@
 //!     commands.spawn(Camera2d::default());
 //! }
 //!
-//! fn load_project(mut commands: Commands, asset_server: Res<AssetServer>) {
-//!     commands.insert_resource(Dialogue(asset_server.load("dialogue/hello_world.yarnproject")));
-//! }
-//!
-//! fn spawn_dialogue_runner(mut runners: DialogueRunners, project: Res<Dialogue>) -> Result {
-//!     if runners.is_ready(&project.0)? {
+//! fn spawn_dialogue_runner(mut runners: DialogueRunners, projects: Res<YarnProjects>) -> Result {
+//!     let Some(project) = projects.handle(hello_world()) else {
+//!         return Ok(());
+//!     };
+//!     if runners.is_ready(project)? {
 //!         // Start the dialogue at the node with the title "Start"
-//!         runners.spawn_and_start(&project.0, "Start")?;
+//!         runners.spawn_and_start(project, "Start")?;
 //!     }
 //!     Ok(())
 //! }
@@ -100,6 +98,8 @@
 //! [`DialogueRunner`]: crate::prelude::DialogueRunner
 //! [`DialogueRunners`]: crate::prelude::DialogueRunners
 //! [`DialogueRunners::is_ready`]: crate::prelude::DialogueRunners::is_ready
+//! [`YarnProjects`]: crate::prelude::YarnProjects
+//! [`YarnProjectSource`]: crate::prelude::YarnProjectSource
 //! [`YarnProject`]: crate::prelude::YarnProject
 //! [`YarnSpinnerPlugin`]: crate::prelude::YarnSpinnerPlugin
 
@@ -150,7 +150,9 @@ pub mod prelude {
         },
         line_provider::{AssetProvider, LineAssets, TextProvider},
         localizations::{Localization, Localizations},
-        plugin::{YarnSpinnerPlugin, YarnSpinnerSystemSet},
+        plugin::{
+            SourceState, YarnProjectSource, YarnProjects, YarnSpinnerPlugin, YarnSpinnerSystemSet,
+        },
     };
     pub(crate) use anyhow::Error;
     pub(crate) use serde::{Deserialize, Serialize};

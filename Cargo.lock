@@ -2026,7 +2026,6 @@ dependencies = [
  "anyhow",
  "bevy",
  "csv",
- "glob",
  "serde",
  "serde_json",
  "static_assertions",

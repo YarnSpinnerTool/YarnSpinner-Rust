@@ -1,3 +1,7 @@
+mod yarn_project_source;
+
+pub use yarn_project_source::{SourceState, YarnProjectSource, YarnProjects};
+
 use crate::prelude::*;
 #[cfg(not(target_arch = "wasm32"))]
 use bevy::asset::io::file::FileAssetReader;
@@ -5,15 +9,53 @@ use bevy::prelude::*;
 use std::path::PathBuf;
 
 /// The plugin that provides all Yarn Spinner functionality.
-/// Load `.yarnproject` files as [`YarnProject`] assets through the [`AssetServer`],
-/// then create runners for them with [`DialogueRunners`].
+///
+/// Projects are loaded as [`YarnProject`] assets. Either pass their sources to
+/// [`YarnSpinnerPlugin::with_projects`] to load them on startup, or load them
+/// later through the [`YarnProjects`] resource. Then create runners for them with
+/// [`DialogueRunners`].
+///
+/// Must be added after Bevy's `AssetPlugin`, which is part of `DefaultPlugins`.
 #[derive(Debug, Default)]
-pub struct YarnSpinnerPlugin;
+pub struct YarnSpinnerPlugin {
+    sources: Vec<YarnProjectSource>,
+}
+
+impl YarnSpinnerPlugin {
+    /// A plugin that loads no projects on startup. Load them later through [`YarnProjects`].
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Loads the given `.yarnproject` files and folders on startup, into [`YarnProjects`].
+    ///
+    /// ```no_run
+    /// # use bevy::prelude::*;
+    /// # use bevy_yarnspinner::prelude::*;
+    /// App::new().add_plugins((
+    ///     DefaultPlugins,
+    ///     YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+    ///         "dialogue/hello_world.yarnproject",
+    ///     )]),
+    /// ));
+    /// ```
+    pub fn with_projects(sources: impl IntoIterator<Item = impl Into<YarnProjectSource>>) -> Self {
+        Self {
+            sources: sources.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
 impl Plugin for YarnSpinnerPlugin {
     fn build(&self, app: &mut App) {
         app.register_yarn_types()
             .register_asset_root()
             .register_sub_plugins();
+
+        let asset_server = app.world().resource::<AssetServer>().clone();
+        app.world_mut()
+            .resource_mut::<YarnProjects>()
+            .load(&asset_server, self.sources.iter().cloned());
     }
 }
 
@@ -51,6 +93,7 @@ impl YarnApp for App {
 
     fn register_sub_plugins(&mut self) -> &mut Self {
         self.add_plugins(crate::assets::plugin)
+            .add_plugins(yarn_project_source::plugin)
             .add_plugins(crate::dialogue_runner::plugin)
             .add_plugins(crate::line_provider::line_provider_plugin)
             .add_plugins(crate::commands::commands_plugin)

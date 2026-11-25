@@ -44,4 +44,3 @@ default-features = false
 features = [ "bevy_core_pipeline", "bevy_audio", "file_watcher" ]
 
 [target.'cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))'.dependencies]
-glob = "0.3.3"
