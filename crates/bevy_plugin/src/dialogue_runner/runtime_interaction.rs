@@ -9,17 +9,15 @@ use bevy::ecs::system::SystemState;
 use bevy::platform::{collections::HashMap, hash::FixedHasher};
 use bevy::prelude::*;
 
-pub(crate) fn runtime_interaction_plugin(app: &mut App) {
+pub(crate) fn plugin(app: &mut App) {
     app.add_systems(
         Update,
         (continue_runtime
             .pipe(panic_on_err)
-            .run_if(resource_exists::<YarnProject>),)
-            .chain()
             .after(LineProviderSystemSet)
             .after(update_wait)
             .in_set(DialogueExecutionSystemSet)
-            .in_set(YarnSpinnerSystemSet),
+            .in_set(YarnSpinnerSystemSet),),
     );
 
     app.add_observer(accept_line_hints);
@@ -122,22 +120,26 @@ fn continue_runtime(
 
     let mut system_state: SystemState<(
         Query<(Entity, &mut DialogueRunner)>,
-        Res<YarnProject>,
+        Res<Assets<YarnProject>>,
         Commands,
     )> = SystemState::new(world);
 
-    let (mut dialogue_runners, project, mut commands) = system_state.get_mut(world)?;
+    let (mut dialogue_runners, projects, mut commands) = system_state.get_mut(world)?;
 
     for (source, mut dialogue_runner) in dialogue_runners.iter_mut() {
         if let Some((dialogue, is_sending_missed_events, _, Some(events))) =
             dialogues.remove(&source)
         {
             dialogue_runner.dialogue.replace(dialogue);
+            let project = projects.get(dialogue_runner.yarn_project.id());
             for event in events {
                 match event {
                     DialogueEvent::Line(line) => {
                         let assets = dialogue_runner.get_assets(&line);
-                        let metadata = project.line_metadata(&line.id).unwrap_or_default().to_vec();
+                        let metadata = project
+                            .and_then(|p| p.line_metadata(&line.id))
+                            .unwrap_or_default()
+                            .to_vec();
                         commands.trigger(PresentLine {
                             line: LocalizedLine::from_yarn_line(line, assets, metadata),
                             entity: source,
@@ -149,7 +151,7 @@ fn continue_runtime(
                             .map(|option| {
                                 let assets = dialogue_runner.get_assets(&option.line);
                                 let metadata = project
-                                    .line_metadata(&option.line.id)
+                                    .and_then(|p| p.line_metadata(&option.line.id))
                                     .unwrap_or_default()
                                     .to_vec();
                                 DialogueOption::from_yarn_dialogue_option(option, assets, metadata)

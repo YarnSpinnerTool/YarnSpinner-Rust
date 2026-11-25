@@ -107,14 +107,25 @@ impl YarnProject {
     /// [`DialogueRunnerBuilder`] . This is a convenience method for calling
     /// [`DialogueRunnerBuilder::build`] on an unconfigured builder returned by
     /// [`YarnProject::build_dialogue_runner`].
-    pub fn create_dialogue_runner(&self, commands: &mut Commands) -> DialogueRunner {
-        self.build_dialogue_runner(commands).build()
+    pub fn create_dialogue_runner(
+        &self,
+        commands: &mut Commands,
+        asset_server: AssetServer,
+        handle: Handle<Self>,
+    ) -> DialogueRunner {
+        self.build_dialogue_runner(commands, asset_server, handle)
+            .build()
     }
 
     /// Constructs a [`DialogueRunnerBuilder`] that can be used to customize the
     /// construction of a [`DialogueRunner`] from this project.
-    pub fn build_dialogue_runner(&self, commands: &mut Commands) -> DialogueRunnerBuilder {
-        DialogueRunnerBuilder::from_yarn_project(self, commands)
+    pub fn build_dialogue_runner(
+        &self,
+        commands: &mut Commands,
+        asset_server: AssetServer,
+        handle: Handle<Self>,
+    ) -> DialogueRunnerBuilder {
+        DialogueRunnerBuilder::from_yarn_project(commands, asset_server, &self, handle)
     }
 }
 

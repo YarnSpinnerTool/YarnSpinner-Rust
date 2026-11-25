@@ -1,10 +1,12 @@
 use crate::UnderlyingTextProvider;
+use crate::line_provider::TextProvider;
 use crate::prelude::*;
 use bevy::prelude::*;
 use std::any::Any;
 use std::collections::HashMap;
 use std::fmt::Debug;
 use std::sync::{Arc, RwLock};
+use yarnspinner::core::Language;
 
 pub(crate) fn shared_text_provider_plugin(_app: &mut App) {}
 
@@ -42,6 +44,11 @@ impl TextProvider for SharedTextProvider {
 
     fn fetch_assets(&self, world: &World) -> Option<Box<dyn Any + 'static>> {
         self.0.read().unwrap().fetch_assets(world)
+    }
+
+    fn on_project_reloaded(&mut self, project: &YarnProject) {
+        // Must forward explicitly: the default impl would bypass the inner provider's override.
+        self.0.write().unwrap().on_project_reloaded(project)
     }
 }
 

@@ -40,6 +40,21 @@ pub trait TextProvider: UnderlyingTextProvider {
     /// This functionality is split into two functions because [`TextProvider::take_fetched_assets`] is mutable,
     /// so we lose access to the [`World`] when calling it since it contains this very [`TextProvider`].
     fn fetch_assets(&self, world: &World) -> Option<Box<dyn Any + 'static>>;
+
+    /// Called when the [`YarnProject`] this provider was built from is hot reloaded.
+    /// The [`DialogueRunner`] has already swapped in the new program when this is called.
+    ///
+    /// The default implementation replaces the base string table with the project's lines.
+    /// Override this if your provider caches anything else derived from the project,
+    /// e.g. its [`Localizations`].
+    fn on_project_reloaded(&mut self, project: &YarnProject) {
+        self.set_base_string_table(
+            project
+                .texts()
+                .map(|(id, text)| (id.clone(), text.to_owned()))
+                .collect(),
+        );
+    }
 }
 
 pub(crate) fn fetch_resources(world: &mut World) {

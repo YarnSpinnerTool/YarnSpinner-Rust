@@ -1,5 +1,6 @@
 use crate::UnderlyingTextProvider;
 use crate::fmt_utils::SkipDebug;
+use crate::line_provider::TextProvider;
 use crate::prelude::*;
 
 use bevy::ecs::message::MessageCursor;
@@ -19,7 +20,7 @@ pub(crate) fn strings_file_text_provider_plugin(_app: &mut App) {}
 #[derive(Debug, Clone)]
 pub struct StringsFileTextProvider {
     asset_server: SkipDebug<AssetServer>,
-    localizations: Option<Localizations>,
+    localizations: Localizations,
     language: Option<Language>,
     base_string_table: HashMap<LineId, String>,
     strings_file_handle: Option<Handle<StringsFile>>,
@@ -66,11 +67,7 @@ impl UnderlyingTextProvider for StringsFileTextProvider {
         }
         let language = language.unwrap();
 
-        let Some(localizations) = self.localizations.clone() else {
-            panic!(
-                "Set language to {language}, but no localizations have been registered as supported."
-            );
-        };
+        let localizations = self.localizations.clone();
         if language == localizations.base_localization.language {
             self.set_language_invalidating_translation(None);
             return;
@@ -138,11 +135,11 @@ impl StringsFileTextProvider {
 
     fn is_base_language(&self) -> bool {
         self.language.is_none()
-            || self.language.as_ref()
-                == self
-                    .localizations
-                    .as_ref()
-                    .map(|localizations| &localizations.base_localization.language)
+            || self
+                .language
+                .as_ref()
+                .map(|l| *l == self.localizations.base_localization.language)
+                .unwrap_or_default()
     }
 }
 
@@ -153,6 +150,39 @@ impl TextProvider for StringsFileTextProvider {
 
     fn extend_base_string_table(&mut self, string_table: HashMap<LineId, String>) {
         self.base_string_table.extend(string_table);
+    }
+
+    fn on_project_reloaded(&mut self, project: &YarnProject) {
+        self.base_string_table = project
+            .texts()
+            .map(|(id, text)| (id.clone(), text.to_owned()))
+            .collect();
+        self.localizations = project.localizations();
+
+        if self.is_base_language() {
+            return;
+        }
+        let language = self.language.clone().unwrap();
+        let Some(localization) = self.localizations.translation(&language) else {
+            warn!(
+                "Language {language} is no longer supported after reloading the yarn project, falling back to the base language."
+            );
+            self.set_language_invalidating_translation(None);
+            return;
+        };
+
+        // Only re-request the strings file if its path changed, so the current
+        // translation stays available in the meantime. Changes to the file's
+        // contents are picked up by `fetch_assets` on their own.
+        let old_path = self
+            .strings_file_handle
+            .as_ref()
+            .and_then(|handle| self.asset_server.get_path(handle))
+            .map(|path| path.path().to_path_buf());
+        if old_path != localization.strings_file {
+            self.set_language_invalidating_translation(None);
+            self.set_language(Some(language));
+        }
     }
 
     fn take_fetched_assets(&mut self, asset: Box<dyn Any>) {

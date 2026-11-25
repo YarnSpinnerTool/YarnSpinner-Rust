@@ -29,11 +29,11 @@ mod inner;
 mod localized_line;
 mod runtime_interaction;
 
-pub(crate) fn dialogue_plugin(app: &mut App) {
-    app.add_plugins(runtime_interaction::runtime_interaction_plugin)
+pub(crate) fn plugin(app: &mut App) {
+    app.add_plugins(runtime_interaction::plugin)
         .add_plugins(localized_line::localized_line_plugin)
         .add_plugins(dialogue_option::dialogue_option_plugin)
-        .add_plugins(builder::dialogue_runner_builder_plugin)
+        .add_plugins(builder::plugin)
         .add_plugins(inner::inner_dialogue_runner_plugin);
 }
 
@@ -50,12 +50,13 @@ pub struct DialogueRunner {
     pub(crate) last_selected_option: Option<OptionId>,
     pub(crate) commands: YarnCommands,
     command_tasks: Vec<Box<dyn TaskFinishedIndicator>>,
-    localizations: Option<Localizations>,
+    localizations: Localizations,
     pub(crate) is_running: bool,
     run_selected_options_as_lines: bool,
     pub(crate) just_started: bool,
     pub(crate) popped_line_hints: Option<Vec<LineId>>,
     pub(crate) unsent_events: Vec<DialogueEvent>,
+    yarn_project: Handle<YarnProject>,
 }
 
 impl DialogueRunner {
@@ -282,12 +283,8 @@ impl DialogueRunner {
     }
 
     fn assert_localizations_available_for_language(&self, language: &Language) {
-        let localizations = self.localizations.as_ref().expect(
-            "Tried to set language, but no localizations are available. \
-            Did you forget to call `YarnSpinnerApp::with_localizations(..)` on the plugin setup?",
-        );
         assert!(
-            localizations.supports_language(language),
+            self.localizations.supports_language(language),
             "Tried to set language to {language}, but no localizations are available for that language."
         );
     }
@@ -384,6 +381,64 @@ impl DialogueRunner {
             .values()
             .map(|p| p.get_assets(line))
             .collect()
+    }
+
+    /// Updates this runner in place after its [`YarnProject`] was reloaded.
+    ///
+    /// Swaps in the new program, base string table and localizations. Everything
+    /// configured by the user is kept: variable storage (including current values),
+    /// library, commands, providers and language.
+    ///
+    /// If the dialogue was running, it restarts from the beginning of the node it was in.
+    /// If that node no longer exists, the dialogue is stopped and a [`DialogueCompleted`]
+    /// is sent in the next update.
+    pub(crate) fn reload_from_project(&mut self, project: &YarnProject) {
+        let was_running = self.is_running;
+        let current_node = self.current_node();
+
+        // `replace_program` overwrites declared variables with their initial values,
+        // so snapshot and restore the current ones.
+        let variables = self.variable_storage().variables();
+        let dialogue = self
+            .dialogue
+            .as_mut()
+            .expect_or_bug(DIALOGUE_MISSING_MESSAGE);
+        dialogue.replace_program(project.program().clone());
+        if let Err(e) = dialogue.variable_storage_mut().extend(variables) {
+            error!("Failed to restore variables after reloading yarn project: {e}");
+        }
+
+        self.text_provider.on_project_reloaded(project);
+
+        let localizations = project.localizations();
+        for asset_provider in self.asset_providers.values_mut() {
+            asset_provider.set_localizations(localizations.clone());
+        }
+        self.localizations = localizations;
+
+        if !was_running {
+            return;
+        }
+        // Anything pending refers to the old program.
+        self.last_selected_option = None;
+        self.will_continue_in_next_update = false;
+        let just_started = self.just_started;
+
+        match current_node.filter(|node| self.node_exists(node)) {
+            Some(node) => {
+                // `try_start_node` refuses to run while `is_running` is set.
+                self.is_running = false;
+                if let Err(e) = self.try_start_node(&node) {
+                    error!("Failed to restart node {node} after reloading yarn project: {e}");
+                    self.stop();
+                }
+                // Restarting a node is not a new dialogue; don't re-send `DialogueStarted`.
+                self.just_started = just_started;
+            }
+            None => {
+                self.stop();
+            }
+        }
     }
 
     pub(crate) fn add_command_task(&mut self, task: Box<dyn TaskFinishedIndicator>) -> &mut Self {

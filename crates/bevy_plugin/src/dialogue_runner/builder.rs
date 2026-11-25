@@ -1,41 +1,86 @@
 use crate::default_impl::{MemoryVariableStorage, StringsFileTextProvider};
+use crate::dialogue_runner::runtime_interaction::DialogueExecutionSystemSet;
 use crate::fmt_utils::SkipDebug;
 use crate::line_provider::SharedTextProvider;
 use crate::prelude::*;
-use bevy::platform::collections::HashMap;
+use bevy::asset::io::embedded::GetAssetServer;
+use bevy::platform::collections::{HashMap, HashSet};
 use bevy::prelude::*;
 use std::any::{Any, TypeId};
 use std::fmt::Debug;
-use yarnspinner::core::CompiledProject;
 
-pub(crate) fn dialogue_runner_builder_plugin(_app: &mut App) {}
+pub(crate) fn plugin(app: &mut App) {
+    if app.get_asset_server().watching_for_changes() {
+        app.add_systems(
+            Update,
+            hot_reload_runners
+                .before(DialogueExecutionSystemSet)
+                .in_set(YarnSpinnerSystemSet),
+        );
+    }
+}
+
+/// Updates [`DialogueRunner`]s in place when their [`YarnProject`] reloads.
+fn hot_reload_runners(
+    mut messages: MessageReader<AssetEvent<YarnProject>>,
+    projects: Res<Assets<YarnProject>>,
+    mut runners: Query<&mut DialogueRunner>,
+) {
+    let modified: HashSet<_> = messages
+        .read()
+        .filter_map(|msg| match msg {
+            AssetEvent::Modified { id } => Some(*id),
+            _ => None,
+        })
+        .collect();
+    if modified.is_empty() {
+        return;
+    }
+    for mut runner in &mut runners {
+        let id = runner.yarn_project.id();
+        if !modified.contains(&id) {
+            continue;
+        }
+        let Some(project) = projects.get(id) else {
+            continue;
+        };
+        runner.reload_from_project(project);
+    }
+}
 
 /// A builder for [`DialogueRunner`]. This is instantiated for you by calling [`YarnProject::build_dialogue_runner`].
 #[derive(Debug)]
-pub struct DialogueRunnerBuilder {
+pub struct DialogueRunnerBuilder<'a> {
     variable_storage: Box<dyn VariableStorage>,
     text_provider: SharedTextProvider,
     asset_providers: HashMap<TypeId, Box<dyn AssetProvider>>,
     library: YarnLibrary,
     commands: YarnCommands,
-    compilation: CompiledProject,
-    localizations: Option<Localizations>,
     asset_server: SkipDebug<AssetServer>,
+    project: &'a YarnProject,
+    handle: Handle<YarnProject>,
 }
 
-impl DialogueRunnerBuilder {
+impl<'a> DialogueRunnerBuilder<'a> {
     #[must_use]
-    pub(crate) fn from_yarn_project(yarn_project: &YarnProject, commands: &mut Commands) -> Self {
+    pub(crate) fn from_yarn_project(
+        commands: &mut Commands,
+        asset_server: AssetServer,
+        yarn_project: &'a YarnProject,
+        handle: Handle<YarnProject>,
+    ) -> Self {
         Self {
             variable_storage: Box::new(MemoryVariableStorage::new()),
             text_provider: SharedTextProvider::new(StringsFileTextProvider::from_yarn_project(
+                asset_server.clone(),
                 yarn_project,
             )),
             asset_providers: HashMap::default(),
             library: YarnLibrary::standard_library(),
             commands: YarnCommands::builtin_commands(commands),
-            compilation: yarn_project.compiled_file().clone(),
-            localizations: yarn_project.localizations().cloned(),
+            asset_server: SkipDebug(asset_server),
+            project: yarn_project,
+            handle,
         }
     }
 
@@ -77,24 +122,15 @@ impl DialogueRunnerBuilder {
             .set_line_hints_enabled(true)
             .library_mut()
             .extend(self.library);
-        dialogue.add_program(self.compilation.program);
+        dialogue.add_program(self.project.program().clone());
 
+        let localizations = self.project.localizations();
         for asset_provider in self.asset_providers.values_mut() {
-            if let Some(ref localizations) = self.localizations {
-                asset_provider.set_localizations(localizations.clone());
-            }
-
+            asset_provider.set_localizations(localizations.clone());
             asset_provider.set_asset_server(self.asset_server.0.clone());
         }
 
         let popped_line_hints = dialogue.pop_line_hints();
-
-        let base_language = self
-            .localizations
-            .as_ref()
-            .map(|l| &l.base_localization.language)
-            .cloned();
-
         let mut dialogue_runner = DialogueRunner {
             dialogue: Some(dialogue),
             text_provider,
@@ -108,12 +144,10 @@ impl DialogueRunnerBuilder {
             last_selected_option: default(),
             just_started: default(),
             unsent_events: default(),
-            localizations: self.localizations,
+            localizations: localizations.clone(),
+            yarn_project: self.handle,
         };
-
-        if let Some(base_language) = base_language {
-            dialogue_runner.set_language(base_language);
-        }
+        dialogue_runner.set_language(localizations.base_localization.language);
 
         Ok(dialogue_runner)
     }
