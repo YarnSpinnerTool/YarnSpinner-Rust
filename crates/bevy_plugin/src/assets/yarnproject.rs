@@ -42,7 +42,7 @@ impl YarnProject {
     }
     /// Gets the asset's [`YarnProgram`]
     pub fn program(&self) -> &YarnProgram {
-        &self.compiled.program.program()
+        self.compiled.program.program()
     }
     /// Gets line metadata, i.e. tags
     pub fn line_metadata(&self, line_id: &LineId) -> Option<&[String]> {
@@ -240,7 +240,7 @@ impl YscSettings {
         if !res.status.success() {
             return std::io::Result::Err(std::io::Error::other("ysc failed"));
         }
-        let buf = String::from_utf8(res.stdout).map_err(|e| std::io::Error::other(e))?;
+        let buf = String::from_utf8(res.stdout).map_err(std::io::Error::other)?;
         Ok(buf.lines().map(|s| s.to_owned()).collect::<Vec<_>>())
     }
 }
@@ -266,7 +266,7 @@ where
     // note: using load_context.read_asset_bytes here would cause an
     // infinite loop after ysc compilation, so just read directly.
     reader.read(&path).await?.read(&mut bytes).await?;
-    T::from_slice(&bytes).map_err(|e| anyhow::Error::from(e))
+    T::from_slice(&bytes).map_err(anyhow::Error::from)
 }
 
 pub fn plugin(app: &mut App) {
