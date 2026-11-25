@@ -3,17 +3,21 @@ use bevy_yarnspinner::prelude::*;
 use bevy_yarnspinner_example_dialogue_view::prelude::*;
 
 // For comments about the setup, see hello_world.rs
+fn custom_command() -> YarnProjectSource {
+    YarnProjectSource::file("dialogue/custom_command.yarnproject")
+}
+
 fn main() {
     let mut app = App::new();
     app.add_plugins((
         DefaultPlugins,
-        YarnSpinnerPlugin::new(),
+        YarnSpinnerPlugin::with_projects([custom_command()]),
         ExampleYarnSpinnerDialogueViewPlugin::new(),
     ))
     .add_systems(Startup, setup_camera)
     .add_systems(
         Update,
-        spawn_dialogue_runner.run_if(resource_added::<YarnProject>),
+        spawn_dialogue_runner.run_if(not(any_with_component::<DialogueRunner>)),
     )
     .run();
 }
@@ -22,16 +26,30 @@ fn setup_camera(mut commands: Commands) {
     commands.spawn(Camera2d);
 }
 
-fn spawn_dialogue_runner(mut commands: Commands, project: Res<YarnProject>) {
-    let mut dialogue_runner = project.create_dialogue_runner(&mut commands);
+fn spawn_dialogue_runner(
+    mut runners: DialogueRunners,
+    projects: Res<YarnProjects>,
+    mut commands: Commands,
+) -> Result {
+    let Some(project) = projects.handle(custom_command()) else {
+        return Ok(());
+    };
+    if !runners.is_ready(project)? {
+        return Ok(());
+    }
+    // Build the runner without spawning it, so we can configure it first.
+    let Some(mut dialogue_runner) = runners.create(project) else {
+        return Ok(());
+    };
     // Add our custom commands to the dialogue runner
     dialogue_runner
         .commands_mut()
         .add_command("insert_resource", commands.register_system(insert_resource))
         .add_command("update_resource", commands.register_system(update_resource))
         .add_command("read_resource", commands.register_system(read_resource));
-    dialogue_runner.start_node("CustomCommand");
+    dialogue_runner.try_start_node("CustomCommand")?;
     commands.spawn(dialogue_runner);
+    Ok(())
 }
 
 #[derive(Resource)]

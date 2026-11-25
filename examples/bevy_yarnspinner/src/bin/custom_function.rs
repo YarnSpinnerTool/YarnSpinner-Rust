@@ -3,18 +3,22 @@ use bevy_yarnspinner::prelude::*;
 use bevy_yarnspinner_example_dialogue_view::prelude::*;
 
 // For comments about the setup, see hello_world.rs
+fn custom_function() -> YarnProjectSource {
+    YarnProjectSource::file("dialogue/custom_function.yarnproject")
+}
+
 fn main() {
     let mut app = App::new();
     app.add_plugins((
         DefaultPlugins,
-        YarnSpinnerPlugin::new(),
+        YarnSpinnerPlugin::with_projects([custom_function()]),
         ExampleYarnSpinnerDialogueViewPlugin::new(),
     ))
     .insert_resource(Counter(42))
     .add_systems(Startup, setup_camera)
     .add_systems(
         Update,
-        spawn_dialogue_runner.run_if(resource_added::<YarnProject>),
+        spawn_dialogue_runner.run_if(not(any_with_component::<DialogueRunner>)),
     )
     .run();
 }
@@ -26,8 +30,21 @@ fn setup_camera(mut commands: Commands) {
     commands.spawn(Camera2d);
 }
 
-fn spawn_dialogue_runner(mut commands: Commands, project: Res<YarnProject>) {
-    let mut dialogue_runner = project.create_dialogue_runner(&mut commands);
+fn spawn_dialogue_runner(
+    mut runners: DialogueRunners,
+    projects: Res<YarnProjects>,
+    mut commands: Commands,
+) -> Result {
+    let Some(project) = projects.handle(custom_function()) else {
+        return Ok(());
+    };
+    if !runners.is_ready(project)? {
+        return Ok(());
+    }
+    // Build the runner without spawning it, so we can configure it first.
+    let Some(mut dialogue_runner) = runners.create(project) else {
+        return Ok(());
+    };
     // Add our custom function to the dialogue runner
     dialogue_runner.library_mut().add_function("pow", pow);
     dialogue_runner
@@ -36,8 +53,9 @@ fn spawn_dialogue_runner(mut commands: Commands, project: Res<YarnProject>) {
     dialogue_runner
         .library_mut()
         .add_function("incr_counter", commands.register_system(incr_counter));
-    dialogue_runner.start_node("CustomFunction");
+    dialogue_runner.try_start_node("CustomFunction")?;
     commands.spawn(dialogue_runner);
+    Ok(())
 }
 
 fn pow(base: f32, exponent: f32) -> f32 {
