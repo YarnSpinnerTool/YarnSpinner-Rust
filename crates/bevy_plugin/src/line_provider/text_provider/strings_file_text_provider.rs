@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use std::any::Any;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
+use yarnspinner::core::{Language, StringsFile};
 
 pub(crate) fn strings_file_text_provider_plugin(_app: &mut App) {}
 
@@ -84,7 +85,11 @@ impl UnderlyingTextProvider for StringsFileTextProvider {
                 "Set language to {language}, but that language is not supported. Expected one of {languages}."
             );
         };
-        let path = localization.strings_file.as_path();
+        let path = localization
+            .strings_file
+            .as_ref()
+            .expect("strings file path must be set")
+            .as_path();
         let asset_path = path.to_string_lossy().replace('\\', "/");
         self.strings_file_handle
             .replace(self.asset_server.load(asset_path));

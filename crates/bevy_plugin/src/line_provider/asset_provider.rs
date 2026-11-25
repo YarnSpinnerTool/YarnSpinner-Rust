@@ -8,6 +8,7 @@ use bevy::prelude::*;
 pub use file_extension_asset_provider_plugin::{FileExtensionAssetProvider, file_extensions};
 use std::any::Any;
 use std::fmt::Debug;
+use yarnspinner::core::Language;
 
 #[cfg(feature = "audio_assets")]
 mod audio_asset_provider_plugin;

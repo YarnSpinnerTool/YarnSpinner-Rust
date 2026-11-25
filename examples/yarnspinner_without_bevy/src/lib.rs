@@ -16,7 +16,9 @@ use anyhow::anyhow;
 use crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Layout};
 use ratatui::style::{Color, Stylize};
-use yarnspinner::core::{CompiledProject, IntoYarnValueFromNonYarnValue, LineId, YarnFn, YarnValue};
+use yarnspinner::core::{
+    CompiledProject, IntoYarnValueFromNonYarnValue, LineId, YarnFn, YarnValue,
+};
 use yarnspinner::runtime::{
     Dialogue, DialogueEvent, Line, MemoryVariableStorage, StringTableTextProvider,
 };
@@ -90,7 +92,7 @@ impl TuiDialogueRunner {
         // compiled program, and tell it which node to start running from.
         //
         // To see how we actually drive this at runtime, scroll down to `fn update`!
-        dialogue.add_program(compiled.program);
+        dialogue.add_program(compiled.program.take());
         dialogue.set_node(start_node)?;
 
         Ok(TuiDialogueRunner {

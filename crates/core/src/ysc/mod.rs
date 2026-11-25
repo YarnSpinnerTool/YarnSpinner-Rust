@@ -1,6 +1,8 @@
+/// Localization info
 pub mod localization;
 pub use localization::*;
 
+/// ysc output files
 pub mod compiled;
 pub use compiled::*;
 

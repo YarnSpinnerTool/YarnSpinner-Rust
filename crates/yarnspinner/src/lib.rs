@@ -28,9 +28,10 @@ pub mod core {
         CURRENT_PROJECT_FILE_VERSION, CompiledProject, CsvParseError, DecodeError, FromSlice,
         Header, Instruction, IntoYarnValueFromNonYarnValue, InvalidOpCodeError, Language, Library,
         LineId, MetadataLine, Node, Position, Program, Project, ReadCompiledError,
-        SUPPORTED_YSC_VERSION, Type, UntypedYarnFn, YarnFn, YarnFnParam, YarnFnParamItem,
-        YarnValue, YarnValueCastError, YarnValueWrapper, YarnValueWrapperIter, YscLine, YscLines,
-        YscMetadata, optionality, yarn_fn_type, yarn_library,
+        SUPPORTED_YSC_VERSION, StringsFile, StringsFileRecord, Type, UntypedYarnFn, YarnFn,
+        YarnFnParam, YarnFnParamItem, YarnValue, YarnValueCastError, YarnValueWrapper,
+        YarnValueWrapperIter, YscLine, YscLines, YscMetadata, optionality, yarn_fn_type,
+        yarn_library,
     };
 }
 

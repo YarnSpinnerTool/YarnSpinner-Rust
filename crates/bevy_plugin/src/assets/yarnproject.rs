@@ -1,5 +1,4 @@
 use std::{
-    io::Read,
     path::{Path, PathBuf},
     process::{ExitStatus, Stdio},
 };
@@ -157,9 +156,6 @@ impl AssetLoader for YarnProjectFileLoader {
         );
 
         let parent_folder = load_context.path().parent().unwrap();
-        let file_name = load_context.path().path().to_owned();
-        let file_name = file_name.file_name().unwrap().to_string_lossy();
-
         let asset_path = load_context.path().clone();
         let source = self
             .asset_server

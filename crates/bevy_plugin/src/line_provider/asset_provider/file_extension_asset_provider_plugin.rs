@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use std::any::Any;
 use std::fmt::Debug;
 use std::path::PathBuf;
+use yarnspinner::core::Language;
 
 pub(crate) fn file_extension_asset_provider_plugin(_app: &mut App) {}
 
@@ -184,7 +185,11 @@ impl AssetProvider for FileExtensionAssetProvider {
             && let Some(localizations) = self.localizations.as_ref()
         {
             if let Some(localization) = localizations.supported_localization(language) {
-                let dir = localization.assets_sub_folder.as_path();
+                let dir = localization
+                    .assets_sub_folder
+                    .as_ref()
+                    .expect("assets subfolder path must be specified")
+                    .as_path();
                 let file_name_without_extension = line.id.0.trim_start_matches(LINE_ID_PREFIX);
                 let assets = self
                     .file_extensions
@@ -216,7 +221,11 @@ impl FileExtensionAssetProvider {
             && let Some(localizations) = self.localizations.as_ref()
         {
             if let Some(localization) = localizations.supported_localization(language) {
-                let dir = localization.assets_sub_folder.as_path();
+                let dir = localization
+                    .assets_sub_folder
+                    .as_ref()
+                    .expect("assets subfolder must be specified")
+                    .as_path();
                 self.loading_handles.clear();
                 self.loaded_handles.clear();
                 let Some(asset_server) = self.asset_server.as_ref() else {

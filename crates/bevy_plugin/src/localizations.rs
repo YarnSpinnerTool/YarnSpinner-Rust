@@ -2,6 +2,7 @@ use crate::prelude::*;
 use bevy::prelude::*;
 use std::iter;
 use std::path::PathBuf;
+use yarnspinner::core::Language;
 
 /// The localizations used by the [`YarnProject`]. Can be set with [`ManualYarnSpinnerPlugin::with_localizations`] or
 /// [`LoadYarnProjectEvent::with_localizations`](crate::deferred_loading::LoadYarnProjectEvent::with_localizations).

@@ -20,7 +20,7 @@ use bevy::{
 };
 use std::any::TypeId;
 use std::fmt::Debug;
-use yarnspinner::core::Library;
+use yarnspinner::core::{Language, Library};
 
 mod builder;
 mod dialogue_option;

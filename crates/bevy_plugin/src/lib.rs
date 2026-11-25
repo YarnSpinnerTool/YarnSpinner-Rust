@@ -130,16 +130,16 @@ pub mod prelude {
 
     #[cfg(feature = "audio_assets")]
     pub use crate::default_impl::AudioAssetProvider;
+    pub(crate) use crate::utils::*;
     pub use crate::{
         assets::yarnproject::YarnProject,
         commands::{YarnCommand, YarnCommands},
         default_impl::FileExtensionAssetProvider,
         dialogue_runner::{DialogueOption, DialogueRunner, DialogueRunnerBuilder, LocalizedLine},
         line_provider::{AssetProvider, LineAssets, TextProvider},
-        localization::{Localization, Localizations},
+        localizations::{Localization, Localizations},
         plugin::{YarnSpinnerPlugin, YarnSpinnerSystemSet},
     };
-    pub(crate) use crate::{localization::StringsFile, utils::*};
     pub(crate) use anyhow::Error;
     pub(crate) use serde::{Deserialize, Serialize};
     pub use yarnspinner::core::{
@@ -148,7 +148,7 @@ pub mod prelude {
     };
     pub(crate) use yarnspinner::prelude::*;
     pub use yarnspinner::prelude::{
-        IntoYarnValueFromNonYarnValue, Language, LineId, MarkupAttribute, MarkupValue, OptionId,
+        IntoYarnValueFromNonYarnValue, LineId, MarkupAttribute, MarkupValue, OptionId,
         VariableStorage, YarnFn, YarnLibrary, YarnValue,
     };
     pub use yarnspinner::runtime::VariableStorageError;
