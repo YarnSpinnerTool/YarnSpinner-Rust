@@ -7,6 +7,7 @@ pub use self::{
     dialogue_option::DialogueOption,
     inner::{InnerDialogue, InnerDialogueMut},
     localized_line::LocalizedLine,
+    sysparam::{DialogueRunners, DialogueRunnersError},
 };
 use crate::UnderlyingYarnLine;
 use crate::commands::TaskFinishedIndicator;
@@ -28,6 +29,7 @@ mod events;
 mod inner;
 mod localized_line;
 mod runtime_interaction;
+mod sysparam;
 
 pub(crate) fn plugin(app: &mut App) {
     app.add_plugins(runtime_interaction::plugin)
@@ -39,8 +41,8 @@ pub(crate) fn plugin(app: &mut App) {
 
 const DIALOGUE_MISSING_MESSAGE: &str = "Dialogue missing from DialogueRunner";
 
-/// The main type to interact with the dialogue system.
-/// Created by calling either [`YarnProject::create_dialogue_runner`] or [`YarnProject::build_dialogue_runner`].
+/// The component that runs through a [`YarnProject`] and sends events for things you should draw on the screen.
+/// Create, find and control these through the [`DialogueRunners`] system param.
 #[derive(Debug, Component)]
 pub struct DialogueRunner {
     pub(crate) dialogue: Option<Dialogue>,

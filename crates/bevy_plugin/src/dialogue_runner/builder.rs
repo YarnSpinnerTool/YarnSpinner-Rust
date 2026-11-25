@@ -48,25 +48,27 @@ fn hot_reload_runners(
     }
 }
 
-/// A builder for [`DialogueRunner`]. This is instantiated for you by calling [`YarnProject::build_dialogue_runner`].
+/// A builder for [`DialogueRunner`]. Get one from [`DialogueRunners::builder`] or
+/// configure one inline with [`DialogueRunners::spawn_with`].
 #[derive(Debug)]
-pub struct DialogueRunnerBuilder<'a> {
+pub struct DialogueRunnerBuilder {
     variable_storage: Box<dyn VariableStorage>,
     text_provider: SharedTextProvider,
     asset_providers: HashMap<TypeId, Box<dyn AssetProvider>>,
     library: YarnLibrary,
     commands: YarnCommands,
     asset_server: SkipDebug<AssetServer>,
-    project: &'a YarnProject,
+    program: YarnProgram,
+    localizations: Localizations,
     handle: Handle<YarnProject>,
 }
 
-impl<'a> DialogueRunnerBuilder<'a> {
+impl DialogueRunnerBuilder {
     #[must_use]
     pub(crate) fn from_yarn_project(
         commands: &mut Commands,
         asset_server: AssetServer,
-        yarn_project: &'a YarnProject,
+        yarn_project: &YarnProject,
         handle: Handle<YarnProject>,
     ) -> Self {
         Self {
@@ -79,7 +81,8 @@ impl<'a> DialogueRunnerBuilder<'a> {
             library: YarnLibrary::standard_library(),
             commands: YarnCommands::builtin_commands(commands),
             asset_server: SkipDebug(asset_server),
-            project: yarn_project,
+            program: yarn_project.program().clone(),
+            localizations: yarn_project.localizations(),
             handle,
         }
     }
@@ -122,9 +125,9 @@ impl<'a> DialogueRunnerBuilder<'a> {
             .set_line_hints_enabled(true)
             .library_mut()
             .extend(self.library);
-        dialogue.add_program(self.project.program().clone());
+        dialogue.add_program(self.program);
 
-        let localizations = self.project.localizations();
+        let localizations = self.localizations;
         for asset_provider in self.asset_providers.values_mut() {
             asset_provider.set_localizations(localizations.clone());
             asset_provider.set_asset_server(self.asset_server.0.clone());

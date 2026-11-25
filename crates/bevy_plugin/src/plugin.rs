@@ -5,8 +5,8 @@ use bevy::prelude::*;
 use std::path::PathBuf;
 
 /// The plugin that provides all Yarn Spinner functionality.
-/// This plugin will recursively search the assets root for .yarnproject files
-/// and load them as [`YarnProjectFile`] assets.
+/// Load `.yarnproject` files as [`YarnProject`] assets through the [`AssetServer`],
+/// then create runners for them with [`DialogueRunners`].
 #[derive(Debug, Default)]
 pub struct YarnSpinnerPlugin;
 impl Plugin for YarnSpinnerPlugin {

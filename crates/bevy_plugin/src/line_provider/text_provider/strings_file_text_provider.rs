@@ -112,7 +112,7 @@ impl UnderlyingTextProvider for StringsFileTextProvider {
 }
 
 impl StringsFileTextProvider {
-    /// Create a new text provider from a Yarn project. This will be done for you when using [`YarnProject::create_dialogue_runner`] or [`YarnProject::build_dialogue_runner`].
+    /// Create a new text provider from a Yarn project. This is done for you when building a runner through [`DialogueRunners`].
     pub fn from_yarn_project(asset_server: AssetServer, yarn_project: &YarnProject) -> Self {
         Self {
             localizations: yarn_project.localizations().clone(),

@@ -5,11 +5,11 @@
 //!
 //! ## Usage
 //!
-//! The three main types you will interact with are:
+//! The main types you will interact with are:
 //! - [`YarnSpinnerPlugin`]: The plugin registering all systems and types.
-//! - [`YarnProject`]: A [`Resource`](bevy::prelude::Resource) for the compiled Yarn project, which is created for you when [`YarnSpinnerPlugin`] is added.
+//! - [`YarnProject`]: An [`Asset`](bevy::asset::Asset) loaded from a `.yarnproject` file, containing the compiled Yarn project.
+//! - [`DialogueRunners`]: A [`SystemParam`](bevy::ecs::system::SystemParam) to create, find and control [`DialogueRunner`]s.
 //! - [`DialogueRunner`]: The [`Component`](bevy::prelude::Component) running through the Yarn files and sending events for things you should draw on the screen.
-//!   Can be created from a [`YarnProject`].
 //!
 //! ## Dialogue Views
 //!
@@ -20,8 +20,8 @@
 //! Specifically, a dialogue view is required to do the following things
 //! - Handle the [`PresentLine`](crate::events::PresentLine) event and draw the line to the screen.
 //! - Handle the [`PresentOptions`](crate::events::PresentOptions) event and draw the options to the screen.
-//! - Call [`DialogueRunner::continue_in_next_update`](crate::prelude::DialogueRunner::continue_in_next_update) when the user wishes to continue the dialogue.
-//! - Pass a user's option selection to the right dialogue runner via [`DialogueRunner::select_option`](crate::prelude::DialogueRunner::select_option).
+//! - Call [`DialogueRunners::continue_dialogue`](crate::prelude::DialogueRunners::continue_dialogue) when the user wishes to continue the dialogue.
+//! - Pass a user's option selection to the right dialogue runner via [`DialogueRunners::select_option`](crate::prelude::DialogueRunners::select_option).
 //!
 //! See the documentation for the [`events`] module for additional optional events that may be handled
 //!
@@ -38,8 +38,8 @@
 //!
 //! The main workflow is as follows:
 //! - Register the [`YarnSpinnerPlugin`]
-//! - When the [`YarnProject`] [`Resource`](bevy::prelude::Resource) is added, spawn a [`DialogueRunner`] from it.
-//!   The latter can nicely be done with `my_system.run_if(resource_added::<YarnProject>)`.
+//! - Load your `.yarnproject` file with the [`AssetServer`](bevy::asset::AssetServer) and keep the handle around.
+//! - Once [`DialogueRunners::is_ready`] returns `true`, spawn a [`DialogueRunner`] for it with [`DialogueRunners`].
 //!
 //! The following example is adapted from the [hello world example](https://github.com/YarnSpinnerTool/YarnSpinner-Rust/blob/main/examples/bevy_yarnspinner/src/bin/hello_world.rs).
 //!
@@ -58,22 +58,24 @@
 //! // Use the example dialogue view to see the dialogue in action. Requires the `bevy_yarnspinner_example_dialogue_view` crate.
 //! // use bevy_yarnspinner_example_dialogue_view::prelude::*;
 //!
+//! /// The project this game runs dialogue from.
+//! #[derive(Resource)]
+//! struct Dialogue(Handle<YarnProject>);
+//!
 //! fn main() {
 //!     let mut app = App::new();
 //!     app.add_plugins((
-//!         // Add the Yarn Spinner plugin.
-//!         // As soon as this plugin is built, a Yarn project will be compiled
-//!         // from all Yarn files found under assets/dialog/*.yarn
-//!         YarnSpinnerPlugin::manual(),
+//!         // Yarn Spinner loads projects through the asset server, so it must come after `AssetPlugin`.
+//!         DefaultPlugins,
+//!         YarnSpinnerPlugin,
 //!         // Initialize the bundled example UI. Requires the `bevy_yarnspinner_example_dialogue_view` crate.
 //!         // ExampleYarnSpinnerDialogueViewPlugin::new(),
 //!     ))
-//!     // Setup a 2D camera so we can see the text
-//!     .add_systems(Startup, setup_camera)
-//!     // Spawn the dialog as soon as the Yarn project finished compiling
+//!     .add_systems(Startup, (setup_camera, load_project))
+//!     // Spawn the dialogue once the project has loaded
 //!     .add_systems(
 //!         Update,
-//!         spawn_dialogue_runner.run_if(resource_added::<YarnProject>),
+//!         spawn_dialogue_runner.run_if(not(any_with_component::<DialogueRunner>)),
 //!     )
 //!     .run();
 //! }
@@ -82,15 +84,22 @@
 //!     commands.spawn(Camera2d::default());
 //! }
 //!
-//! fn spawn_dialogue_runner(mut commands: Commands, project: Res<YarnProject>) {
-//!     let mut dialogue_runner = project.create_dialogue_runner(&mut commands);
-//!     // Start the dialog at the node with the title "Start"
-//!     dialogue_runner.start_node("Start");
-//!     commands.spawn(dialogue_runner);
+//! fn load_project(mut commands: Commands, asset_server: Res<AssetServer>) {
+//!     commands.insert_resource(Dialogue(asset_server.load("dialogue/hello_world.yarnproject")));
+//! }
+//!
+//! fn spawn_dialogue_runner(mut runners: DialogueRunners, project: Res<Dialogue>) -> Result {
+//!     if runners.is_ready(&project.0)? {
+//!         // Start the dialogue at the node with the title "Start"
+//!         runners.spawn_and_start(&project.0, "Start")?;
+//!     }
+//!     Ok(())
 //! }
 //! ```
 //!
 //! [`DialogueRunner`]: crate::prelude::DialogueRunner
+//! [`DialogueRunners`]: crate::prelude::DialogueRunners
+//! [`DialogueRunners::is_ready`]: crate::prelude::DialogueRunners::is_ready
 //! [`YarnProject`]: crate::prelude::YarnProject
 //! [`YarnSpinnerPlugin`]: crate::prelude::YarnSpinnerPlugin
 
@@ -135,7 +144,10 @@ pub mod prelude {
         assets::yarnproject::YarnProject,
         commands::{YarnCommand, YarnCommands},
         default_impl::FileExtensionAssetProvider,
-        dialogue_runner::{DialogueOption, DialogueRunner, DialogueRunnerBuilder, LocalizedLine},
+        dialogue_runner::{
+            DialogueOption, DialogueRunner, DialogueRunnerBuilder, DialogueRunners,
+            DialogueRunnersError, LocalizedLine,
+        },
         line_provider::{AssetProvider, LineAssets, TextProvider},
         localizations::{Localization, Localizations},
         plugin::{YarnSpinnerPlugin, YarnSpinnerSystemSet},
