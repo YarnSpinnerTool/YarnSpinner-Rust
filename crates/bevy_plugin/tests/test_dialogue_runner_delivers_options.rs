@@ -187,10 +187,14 @@ fn can_select_by_line_id() -> Result<()> {
 #[test]
 fn delivers_options_with_localizations_from_another_asset_root() -> Result<()> {
     let dir = tempdir()?;
-    let original_yarn_path = project_root_path().join("assets/options.yarn");
-    let yarn_path = dir.path().join("options.yarn");
-    fs::copy(original_yarn_path, yarn_path)?;
-    compile_yarn(dir.path(), &["options.yarn"], DEFAULT_COMPILED_DIR);
+    fs::create_dir(dir.path().join("options"))?;
+    for file in ["options/options.yarn", "options/options.yarnproject"] {
+        fs::copy(
+            project_root_path().join("assets").join(file),
+            dir.path().join(file),
+        )?;
+    }
+    compile_yarn(dir.path(), &["options/options.yarnproject"], "options");
     let mut app = App::new();
     app.setup_default_plugins_for_path(dir.path())
         .setup_dialogue_runner_with_localizations()
@@ -211,16 +215,16 @@ trait OptionTestAppExt {
 impl OptionTestAppExt for App {
     fn setup_dialogue_runner(&mut self) -> Mut<'_, DialogueRunner> {
         self.setup_default_plugins()
-            .add_plugins(YarnSpinnerPlugin::with_yarn_source(YarnFileSource::file(
-                "options.yarn",
-            )))
+            .add_plugins(YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+                "options/options.yarnproject",
+            )]))
             .add_plugins(AssertionPlugin)
             .dialogue_runner_mut()
     }
 
     fn setup_dialogue_runner_with_localizations(&mut self) -> Mut<'_, DialogueRunner> {
         self.add_plugins(
-            YarnSpinnerPlugin::with_yarn_source(YarnFileSource::file("options.yarn"))
+            YarnSpinnerPlugin::with_projects([YarnProjectSource::file("options/options.yarnproject")])
                 .with_localizations(Localizations {
                     base_localization: "en-US".into(),
                     translations: vec!["de-CH".into()],
@@ -232,7 +236,7 @@ impl OptionTestAppExt for App {
 }
 
 fn lines() -> Vec<String> {
-    let mut lines: Vec<_> = include_str!("../assets/options.yarn")
+    let mut lines: Vec<_> = include_str!("../assets/options/options.yarn")
         .lines()
         .filter(|l| !l.starts_with("title:"))
         .filter(|l| !l.starts_with("position:"))

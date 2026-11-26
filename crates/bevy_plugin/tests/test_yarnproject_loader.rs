@@ -15,7 +15,7 @@ fn loads_yarnproject_as_asset() {
         .add_systems(
             Startup,
             |mut commands: Commands, asset_server: Res<AssetServer>| {
-                commands.insert_resource(ProjectHandle(asset_server.load("lines.yarnproject")));
+                commands.insert_resource(ProjectHandle(asset_server.load("lines/lines.yarnproject")));
             },
         )
         .add_systems(Update, check_project);
@@ -41,7 +41,7 @@ fn check_project(
     );
     cmd_assert!(
         commands,
-        project.source_file_patterns == ["lines.yarn"],
+        project.source_file_patterns == ["**/*.yarn"],
         "Wrong source patterns"
     );
     cmd_assert!(

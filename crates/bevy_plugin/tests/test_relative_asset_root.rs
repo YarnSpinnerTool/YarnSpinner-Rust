@@ -9,19 +9,13 @@ mod utils;
 fn loads_folder_with_relative_asset_root() {
     // SAFETY: this binary has a single test, so no other thread reads the environment.
     unsafe { std::env::set_var("BEVY_ASSET_ROOT", "./") };
-    compile_yarn(
-        project_root_path().join("assets"),
-        &["folder/folder.yarn"],
-        DEFAULT_COMPILED_DIR,
-    );
     let mut app = App::new();
     app.setup_default_plugins_for_path("assets")
-        .add_plugins(YarnSpinnerPlugin::with_yarn_source(YarnFileSource::folder(
-            "folder",
-        )));
+        .add_plugins(YarnSpinnerPlugin::with_projects([
+            YarnProjectSource::folder("folder"),
+        ]));
 
+    // Fails unless the folder resolved to exactly one project.
     let project = app.load_project();
-
-    assert_eq!(project.yarn_files().count(), 1);
-    assert!(project.headers_for_node("Start").is_some());
+    assert!(project.node_headers("Start").is_some());
 }

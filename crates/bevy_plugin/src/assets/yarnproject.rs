@@ -7,7 +7,7 @@ use crate::{plugin::AssetRoot, prelude::*};
 use anyhow::ensure;
 use bevy::{
     asset::{
-        AssetLoader, AsyncReadExt, LoadContext,
+        AssetLoader, LoadContext,
         io::{ErasedAssetReader, Reader, embedded::GetAssetServer},
     },
     platform::collections::HashMap,
@@ -255,17 +255,19 @@ where
     T::Error: Send + Sync + 'static,
 {
     let yarnproject_path = yarnproject_path.as_ref();
-    let name = yarnproject_path
-        .to_string_lossy()
-        .replace(".yarnproject", suffix);
+    let stem = yarnproject_path
+        .file_stem()
+        .expect("yarnproject path must name a file")
+        .to_string_lossy();
     let path = yarnproject_path
         .parent()
         .expect("parent must exist")
-        .join(name);
+        .join(format!("{stem}{suffix}"));
     let mut bytes = vec![];
     // note: using load_context.read_asset_bytes here would cause an
     // infinite loop after ysc compilation, so just read directly.
-    reader.read(&path).await?.read(&mut bytes).await?;
+    let mut file = reader.read(&path).await?;
+    bevy::asset::io::Reader::read_to_end(&mut file, &mut bytes).await?;
     T::from_slice(&bytes).map_err(anyhow::Error::from)
 }
 

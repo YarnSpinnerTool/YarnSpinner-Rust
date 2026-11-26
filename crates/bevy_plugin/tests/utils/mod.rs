@@ -18,18 +18,6 @@ pub mod prelude {
     pub use super::{assertion::*, *};
 }
 
-pub const DEFAULT_COMPILED_DIR: &str = "dialogue/compiled";
-
-pub const STANDALONE_YARN_FILES: &[&str] = &[
-    "commands.yarn",
-    "functions.yarn",
-    "lines.yarn",
-    "lines_with_ids.yarn",
-    "options.yarn",
-    "wait.yarn",
-    "folder/folder.yarn",
-];
-
 pub fn compile_yarn(asset_root: impl AsRef<Path>, inputs: &[&str], output_dir: impl AsRef<Path>) {
     let asset_root = asset_root.as_ref();
     let output_dir = asset_root.join(output_dir);
@@ -91,9 +79,11 @@ impl Plugin for TimeoutPlugin {
 }
 
 pub trait AppExt {
-    fn load_project(&mut self) -> &YarnProject;
+    /// Updates until the (single) project loaded through [`YarnProjects`] is ready,
+    /// and returns its handle.
     #[must_use]
-    fn load_project_mut(&mut self) -> Mut<'_, YarnProject>;
+    fn project_handle(&mut self) -> Handle<YarnProject>;
+    fn load_project(&mut self) -> &YarnProject;
 
     fn load_lines(&mut self) -> &mut App;
 
@@ -124,18 +114,42 @@ pub trait AppExt {
 }
 
 impl AppExt for App {
-    fn load_project(&mut self) -> &YarnProject {
-        while !self.world().contains_resource::<YarnProject>() {
+    fn project_handle(&mut self) -> Handle<YarnProject> {
+        let start = std::time::Instant::now();
+        loop {
+            assert!(
+                start.elapsed() < std::time::Duration::from_secs(30),
+                "Timed out waiting for a yarn project to load: {:?}",
+                self.world().resource::<YarnProjects>()
+            );
+            let handles: Vec<_> = self
+                .world()
+                .resource::<YarnProjects>()
+                .iter()
+                .map(|(_, handle)| handle.clone())
+                .collect();
+            match handles.as_slice() {
+                [] => {}
+                [handle] => {
+                    let mut system_state: SystemState<DialogueRunners> =
+                        SystemState::new(self.world_mut());
+                    let runners = system_state.get_mut(self.world_mut()).unwrap();
+                    if runners.is_ready(handle).unwrap() {
+                        return handle.clone();
+                    }
+                }
+                _ => panic!("Expected a single yarn project, found {}", handles.len()),
+            }
             self.update();
         }
-        self.world().resource::<YarnProject>()
     }
 
-    fn load_project_mut(&mut self) -> Mut<'_, YarnProject> {
-        while !self.world().contains_resource::<YarnProject>() {
-            self.update();
-        }
-        self.world_mut().resource_mut::<YarnProject>()
+    fn load_project(&mut self) -> &YarnProject {
+        let handle = self.project_handle();
+        self.world()
+            .resource::<Assets<YarnProject>>()
+            .get(&handle)
+            .unwrap()
     }
 
     fn load_lines(&mut self) -> &mut App {
@@ -151,13 +165,13 @@ impl AppExt for App {
     }
 
     fn load_project_and_get_dialogue_builder(&mut self) -> DialogueRunnerBuilder {
-        while !self.world().contains_resource::<YarnProject>() {
-            self.update();
-        }
-        let mut system_state: SystemState<(Commands, Res<YarnProject>)> =
-            SystemState::new(self.world_mut());
-        let (mut commands, yarn_project) = system_state.get_mut(self.world_mut()).unwrap();
-        yarn_project.build_dialogue_runner(&mut commands)
+        let handle = self.project_handle();
+        let mut system_state: SystemState<DialogueRunners> = SystemState::new(self.world_mut());
+        let mut runners = system_state.get_mut(self.world_mut()).unwrap();
+        let builder = runners.builder(&handle).unwrap();
+        // The builder registers the builtin commands as systems through `Commands`.
+        system_state.apply(self.world_mut());
+        builder
     }
 
     fn clear_and_assert_event<T: Event + Clone + Debug>(&mut self) {
@@ -201,11 +215,10 @@ impl AppExt for App {
         if let Some(entity) = existing_entity {
             entity
         } else {
-            self.load_project();
-            let mut system_state: SystemState<(Commands, Res<YarnProject>)> =
-                SystemState::new(self.world_mut());
-            let (mut commands, yarn_project) = system_state.get_mut(self.world_mut()).unwrap();
-            let dialogue_runner = yarn_project.create_dialogue_runner(&mut commands);
+            let handle = self.project_handle();
+            let mut system_state: SystemState<DialogueRunners> = SystemState::new(self.world_mut());
+            let mut runners = system_state.get_mut(self.world_mut()).unwrap();
+            let dialogue_runner = runners.create(&handle).unwrap();
             system_state.apply(self.world_mut());
             self.world_mut().spawn(dialogue_runner).id()
         }
@@ -223,9 +236,6 @@ impl AppExt for App {
 
     fn setup_default_plugins(&mut self) -> &mut App {
         let assets = project_root_path().join("assets");
-        for file in STANDALONE_YARN_FILES {
-            compile_yarn(&assets, &[file], DEFAULT_COMPILED_DIR);
-        }
         self.setup_default_plugins_for_path(assets)
     }
 

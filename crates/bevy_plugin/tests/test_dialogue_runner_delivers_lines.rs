@@ -2,6 +2,7 @@ use anyhow::Result;
 use bevy::prelude::*;
 use bevy_yarnspinner::{events::*, prelude::*};
 use utils::prelude::*;
+use yarnspinner::core::Language;
 
 mod utils;
 
@@ -283,9 +284,9 @@ fn default_language_is_base_language() {
 
 fn setup_dialogue_runner_without_localizations(app: &mut App) -> Mut<'_, DialogueRunner> {
     app.setup_default_plugins()
-        .add_plugins(YarnSpinnerPlugin::from_yarnproject(
-            YarnProjectSource::file("lines.yarnproject"),
-        ))
+        .add_plugins(YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+            "lines/lines.yarnproject",
+        )]))
         .add_plugins(AssertionPlugin)
         .dialogue_runner_mut()
 }
@@ -295,9 +296,9 @@ fn setup_dialogue_runner_with_localizations(app: &mut App) -> Mut<'_, DialogueRu
     let mut dialogue_runner_builder = app
         .setup_default_plugins()
         .add_plugins(
-            YarnSpinnerPlugin::from_yarnproject(YarnProjectSource::file(
-                "lines_with_ids.yarnproject",
-            ))
+            YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+                "lines_with_ids/lines_with_ids.yarnproject",
+            )])
             .with_localizations(Localizations {
                 base_localization: "en-US".into(),
                 translations: vec!["de-CH".into()],
@@ -320,7 +321,7 @@ fn setup_dialogue_runner_with_localizations(app: &mut App) -> Mut<'_, DialogueRu
 }
 
 fn english_lines() -> Vec<String> {
-    let mut lines: Vec<_> = include_str!("../assets/lines.yarn")
+    let mut lines: Vec<_> = include_str!("../assets/lines/lines.yarn")
         .lines()
         .skip(2)
         .filter(|l| !l.is_empty())

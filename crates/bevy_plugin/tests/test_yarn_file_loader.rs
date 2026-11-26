@@ -9,7 +9,7 @@ fn loads_yarn_assets() {
     let mut app = App::new();
 
     app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_yarn_source(YarnFileSource::file("lines.yarn"))
+        YarnSpinnerPlugin::with_yarn_source(YarnFileSource::file("lines/lines.yarn"))
             .with_localizations(None),
     );
 
@@ -19,7 +19,7 @@ fn loads_yarn_assets() {
     let yarn_file_assets = app.world().get_resource::<Assets<YarnFile>>().unwrap();
     let yarn_file = yarn_file_assets.get(&yarn_files[0]).unwrap();
 
-    let expected_source = include_str!("../assets/lines.yarn");
+    let expected_source = include_str!("../assets/lines/lines.yarn");
     assert_eq!(expected_source, yarn_file.content());
     assert_eq!("lines.yarn", yarn_file.file_name());
 }

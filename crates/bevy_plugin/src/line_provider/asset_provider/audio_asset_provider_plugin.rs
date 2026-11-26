@@ -3,6 +3,7 @@ use bevy::asset::LoadedUntypedAsset;
 use bevy::prelude::*;
 use std::any::Any;
 use std::fmt::Debug;
+use yarnspinner::core::Language;
 
 pub(crate) fn audio_asset_provider_plugin(_app: &mut App) {}
 
