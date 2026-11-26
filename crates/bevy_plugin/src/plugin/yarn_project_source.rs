@@ -5,20 +5,21 @@
 //! are loaded into [`YarnProjects`] on startup.
 
 use crate::prelude::*;
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+use bevy::asset::AssetLoadError;
 use bevy::asset::AssetPath;
-#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-use bevy::asset::{AssetLoadError, LoadState, LoadedFolder};
 use bevy::platform::collections::HashMap;
-#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-use bevy::platform::collections::HashSet;
 use bevy::prelude::*;
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+use bevy::tasks::{IoTaskPool, Task, TaskPool, futures::check_ready, futures_lite::StreamExt};
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 use std::sync::Arc;
 
 pub(crate) fn plugin(app: &mut App) {
     app.init_resource::<YarnProjects>();
     #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-    app.add_systems(PreUpdate, update_folder_sources);
+    app.init_resource::<FolderScans>()
+        .add_systems(PreUpdate, update_folder_sources);
 }
 
 /// Possible sources to load [`YarnProject`]s from.
@@ -65,7 +66,7 @@ pub enum YarnSourceStatus {
     /// The projects this source resolved to. They may still be loading; check with
     /// [`DialogueRunners::is_ready`]. Empty if a folder had no projects.
     Resolved(Vec<Handle<YarnProject>>),
-    /// Loading a folder failed.
+    /// Listing a folder failed.
     #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
     Failed(Arc<AssetLoadError>),
 }
@@ -76,15 +77,19 @@ pub enum YarnSourceStatus {
 #[derive(Debug, Default, Resource)]
 pub struct YarnProjects {
     sources: HashMap<YarnProjectSource, YarnSourceStatus>,
-    /// Folder handles, kept so folders hot reload when their contents change.
-    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-    folders: HashMap<YarnProjectSource, Handle<LoadedFolder>>,
 }
 
+/// Folder sources currently being searched for `.yarnproject` files.
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+#[derive(Debug, Default, Resource)]
+struct FolderScans(
+    HashMap<YarnProjectSource, Task<Result<Vec<AssetPath<'static>>, AssetLoadError>>>,
+);
+
 impl YarnProjects {
-    /// Loads the given sources. Handles and files resolve immediately. Folders
-    /// resolve in a later frame, see [`SourceState::Loading`]. Does nothing for
-    /// already loaded sources.
+    /// Loads the given sources. Handles and files resolve immediately. Folders are
+    /// [`YarnSourceStatus::Loading`] until a later frame. Does nothing for already
+    /// loaded sources.
     pub fn load(
         &mut self,
         asset_server: &AssetServer,
@@ -103,11 +108,8 @@ impl YarnProjects {
                     YarnSourceStatus::Resolved(vec![asset_server.load(path.clone())])
                 }
                 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-                YarnProjectSource::Folder(path) => {
-                    let folder = asset_server.load_folder(path.clone());
-                    self.folders.insert(source.clone(), folder);
-                    YarnSourceStatus::Loading
-                }
+                // Scanned by `update_folder_sources`.
+                YarnProjectSource::Folder(_) => YarnSourceStatus::Loading,
             };
             self.sources.insert(source, state);
         }
@@ -162,60 +164,82 @@ impl YarnProjects {
     /// Forgets a source and drops its handles. Its projects unload once nothing
     /// else (e.g. a `DialogueRunner`) holds them.
     pub fn unload(&mut self, source: impl Into<YarnProjectSource>) -> Option<YarnSourceStatus> {
-        let source = source.into();
-        #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-        self.folders.remove(&source);
-        self.sources.remove(&source)
+        self.sources.remove(&source.into())
     }
 }
 
-/// Resolves folder sources once their [`LoadedFolder`] is available, and again
-/// whenever a hot reload modifies it. Marks a folder source as failed if its
-/// first load fails; a failed hot reload keeps the previous projects.
+/// Recursively lists `folder` and returns the asset paths of all `.yarnproject` files in it.
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-fn update_folder_sources(
-    mut events: MessageReader<AssetEvent<LoadedFolder>>,
-    folders: Res<Assets<LoadedFolder>>,
-    asset_server: Res<AssetServer>,
-    mut projects: ResMut<YarnProjects>,
-) {
-    let modified: HashSet<AssetId<LoadedFolder>> = events
-        .read()
-        .filter_map(|event| match event {
-            AssetEvent::Modified { id } => Some(*id),
-            _ => None,
-        })
-        .collect();
-
-    let mut updates = Vec::new();
-    for (source, handle) in &projects.folders {
-        let is_loading = matches!(
-            projects.sources.get(source),
-            Some(YarnSourceStatus::Loading)
-        );
-        if !is_loading && !modified.contains(&handle.id()) {
-            continue;
-        }
-        if let Some(folder) = folders.get(handle) {
-            let handles: Vec<Handle<YarnProject>> = folder
-                .handles
-                .iter()
-                .filter_map(|handle| handle.clone().try_typed().ok())
-                .collect();
-            if handles.is_empty() {
-                warn!(
-                    "No .yarnproject files found in {source:?}, so it won't provide any dialogue. \
-                    Is it a folder?"
-                );
+async fn find_yarn_projects(
+    asset_server: AssetServer,
+    folder: AssetPath<'static>,
+) -> Result<Vec<AssetPath<'static>>, AssetLoadError> {
+    let source_id = folder.source().clone_owned();
+    let reader = asset_server.get_source(source_id.clone())?.reader();
+    let mut found = Vec::new();
+    let mut stack = vec![folder.path().to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let mut entries = reader.read_directory(&dir).await?;
+        while let Some(path) = entries.next().await {
+            if reader.is_directory(&path).await? {
+                stack.push(path);
+            } else if path.extension().is_some_and(|ext| ext == "yarnproject") {
+                found.push(AssetPath::from(path).with_source(source_id.clone()));
             }
-            updates.push((source.clone(), YarnSourceStatus::Resolved(handles)));
-        } else if is_loading && let LoadState::Failed(error) = asset_server.load_state(handle) {
-            error!("Failed to load yarn projects from {source:?}: {error}");
-            updates.push((source.clone(), YarnSourceStatus::Failed(error)));
         }
     }
-    // Only touch the resource (and trigger change detection) when something resolved.
-    if !updates.is_empty() {
-        projects.sources.extend(updates);
+    found.sort_by(|a, b| a.path().cmp(b.path()));
+    Ok(found)
+}
+
+// note: bevy's LoadFolder assumes everything in said folder is an asset.
+// that doesn't work for us so we scan manually instead.
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+fn update_folder_sources(
+    asset_server: Res<AssetServer>,
+    mut scans: ResMut<FolderScans>,
+    mut projects: ResMut<YarnProjects>,
+) {
+    for (source, status) in &projects.sources {
+        if let (YarnProjectSource::Folder(path), YarnSourceStatus::Loading) = (source, status)
+            && !scans.0.contains_key(source)
+        {
+            let scan = IoTaskPool::get_or_init(TaskPool::new)
+                .spawn(find_yarn_projects(asset_server.clone(), path.clone()));
+            scans.0.insert(source.clone(), scan);
+        }
+    }
+
+    let mut resolved = Vec::new();
+    scans.0.retain(|source, scan| {
+        if !matches!(
+            projects.sources.get(source),
+            Some(YarnSourceStatus::Loading)
+        ) {
+            return false;
+        }
+        let Some(result) = check_ready(scan) else {
+            return true;
+        };
+        let status = match result {
+            Ok(paths) => {
+                if paths.is_empty() {
+                    warn!("No .yarnproject files found in {source:?}");
+                }
+                YarnSourceStatus::Resolved(
+                    paths.into_iter().map(|p| asset_server.load(p)).collect(),
+                )
+            }
+            Err(error) => {
+                error!("Failed to list yarn projects in {source:?}: {error}");
+                YarnSourceStatus::Failed(Arc::new(error))
+            }
+        };
+        resolved.push((source.clone(), status));
+        false
+    });
+    // Only touch `YarnProjects` (and trigger change detection) when something resolved.
+    if !resolved.is_empty() {
+        projects.sources.extend(resolved);
     }
 }
