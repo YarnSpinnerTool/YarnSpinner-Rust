@@ -213,6 +213,7 @@ jobs:
     name: Build demo for web
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    needs: [install-ysc]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
