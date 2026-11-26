@@ -17,4 +17,5 @@
 *.wasm
 tools
 *.yarnc
-*.csv
+*-Lines.csv
+*-Metadata.csv

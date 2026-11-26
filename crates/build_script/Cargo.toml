@@ -4,4 +4,5 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+thiserror = { version = "2.0.21", default-features = false }
 yarnspinner_core = { version = "0.10.0", path = "../core", features = ["serde"] }

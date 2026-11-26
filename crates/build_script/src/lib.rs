@@ -1,10 +1,13 @@
 use std::{
     env::var,
     fs::{read_dir, remove_file},
+    io,
     path::{Path, PathBuf},
-    process::{Command, ExitStatus},
+    process::{Command, ExitStatus, Stdio},
 };
 
+use thiserror::Error;
+pub use yarnspinner_core::prelude::SUPPORTED_YSC_VERSION;
 use yarnspinner_core::prelude::*;
 
 /// Run `ysc compile $PATH -o $ROOT`
@@ -89,20 +92,38 @@ fn scan_recursive(
     }
 }
 
-/// Which extensions to compile?
-pub enum Extensions {
-    /// Compile based on .yarnprojects. This corresponds to `bevy_yarnspinner`'s `ProjectYarnSpinnerPlugin`
-    YarnProject,
-    /// Compile each yarn file manually. This corresponds to `bevy_yarnspinner`'s `ManualYarnSpinnerPlugin`
-    YarnFile,
+/// What are we trying to compile?
+pub enum Targets {
+    /// Compile based on .yarnprojects.
+    AllYarnProjects,
+    /// Compile each yarn file manually.
+    AllYarnFiles,
     /// Compile .yarnproject files first, then scan the remaining yarn files and build them manually.
     /// Mainly useful for testing in the project itself. There is no corresponding bevy plugin.
-    Both,
+    AllYarnProjectsAndFiles,
+    /// Specifies specific files to compile, relative to the asset root.
+    SpecificFiles(Vec<PathBuf>),
+}
+impl Targets {
+    /// Creates a [`Targets::SpecificFiles`] based on the paths passed. This is
+    /// relative to the asset root. For recursive search, see the other
+    /// variants.
+    pub fn new<P: AsRef<Path>>(files: impl IntoIterator<Item = P>) -> Self {
+        Self::SpecificFiles(
+            files
+                .into_iter()
+                .map(|p| p.as_ref().to_path_buf())
+                .collect(),
+        )
+    }
 }
 
-/// Precompiles all yarn files on build. Allows users to build their projects without asset hot reloading enabled.
-/// The mode used corresponds to the [`Extensions`] variable; see its docs for more details.
-/// The root path is relative to the `CARGO_MANIFEST_DIR`. To get e.g. `assets/dialogue` simply pass "assets/dialogue".
+/// This function is intended to be used in `build.rs` scripts in order to
+/// precompile all relevant yarn files. In bevy, for example, this allows users
+/// to build their projects without asset hot reloading enabled. The mode used
+/// corresponds to the [`Extensions`] variable: see its docs for more details.
+/// The root path is relative to the `CARGO_MANIFEST_DIR`. To get e.g.
+/// `assets/dialogue` simply pass "assets/dialogue".
 ///
 /// This function emits [magic change detection
 /// strings](https://doc.rust-lang.org/cargo/reference/build-scripts.html#rerun-if-changed)
@@ -115,26 +136,102 @@ pub enum Extensions {
 /// use yarnspinner_build_scripts::*;
 ///
 /// // Compiles `.yarnproject` files at `$CARGO_MANIFEST_DIR/assets/dialogue`
-/// precompile_yarn(Extensions::YarnProject, "assets/dialogue");
+/// precompile_yarn(Targets::AllYarnProjects, "assets/dialogue");
 ///
 /// // Separately compiles all `.yarn` files at `$CARGO_MANIFEST_DIR/assets/dialogue`
-/// precompile_yarn(Extensions::YarnFile, "assets/dialogue");
+/// precompile_yarn(Targets::AllYarnFiles, "assets/dialogue");
+///
+/// // Compiles only the given files
+/// precompile_yarn(Targets::new(["normal.yarnproject"]), "assets/dialogue");
 ///
 /// # // clean
 /// # clean("assets/dialogue");
 /// ```
-pub fn precompile_yarn(extensions: Extensions, root: impl AsRef<Path>) {
+pub fn precompile_yarn(targets: Targets, root: impl AsRef<Path>) {
+    check_ysc().unwrap();
     let root = Path::new(&var("CARGO_MANIFEST_DIR").expect("set by compiler")).join(root);
+    match targets {
+        Targets::SpecificFiles(targets) => specific_files(targets, root),
+        _ => recursive_scan(targets, root),
+    }
+}
+
+const YSC_INSTALL_HELP: &str = "Download ysc from github here
+    <https://github.com/YarnSpinnerTool/YarnSpinner-Console/releases>,
+    or run `dotnet tool install --global YarnSpinner.Console`";
+
+#[derive(Error, Debug)]
+pub enum YscError {
+    #[error("ysc must be on $PATH\n{0}\n{YSC_INSTALL_HELP}")]
+    ENOENT(io::Error),
+    #[error("ysc failed.\n{0:?}")]
+    Failed(ExitStatus),
+    #[error(
+        "The ysc version you have installed does not match the expected version.\nexpected: {SUPPORTED_YSC_VERSION}\n got: {0}\n{YSC_INSTALL_HELP}"
+    )]
+    UnsupportedVersion(String),
+}
+
+/// Checks that the ysc version matches the version supported by this tool by
+/// calling `ysc version` and matching the YarnSpinner.dll version.
+pub fn check_ysc() -> Result<(), YscError> {
+    let output = Command::new("ysc")
+        .args(["version"])
+        .stdout(Stdio::piped())
+        .output()
+        .map_err(YscError::ENOENT)?;
+    if !output.status.success() {
+        return Result::Err(YscError::Failed(output.status));
+    }
+    let str = String::from_utf8(output.stdout).expect("ysc should emit valid utf-8 output");
+    let actual_version = str
+        .lines()
+        .find_map(|line| line.strip_prefix("YarnSpinner.dll version "));
+
+    // e.g. 2.5.0.0 != 2.5.0 but they are prefix equivalent.
+    if actual_version
+        .as_ref()
+        .map(|v| v.contains(SUPPORTED_YSC_VERSION))
+        .unwrap_or_default()
+    {
+        Ok(())
+    } else {
+        Err(YscError::UnsupportedVersion(
+            actual_version.unwrap_or("(missing)").to_string(),
+        ))
+    }
+}
+
+fn recursive_scan(targets: Targets, root: PathBuf) {
     let mut compiled = vec![];
-    if matches!(extensions, Extensions::YarnProject | Extensions::Both) {
+    if matches!(
+        targets,
+        Targets::AllYarnProjects | Targets::AllYarnProjectsAndFiles
+    ) {
         // precompile any yarnprojects by scanning recursively
         // we need to know which files are compiled here so we don't compile them twice
         scan_recursive(&root, ScanTarget::YarnProject, &mut compiled, false);
     }
-    if matches!(extensions, Extensions::YarnFile | Extensions::Both) {
+    if matches!(
+        targets,
+        Targets::AllYarnFiles | Targets::AllYarnProjectsAndFiles
+    ) {
         // precompile any discovered .yarn files EXCLUDING those already compiled in the yarn projects
         // This corresponds to manual mode
         scan_recursive(&root, ScanTarget::YarnFile, &mut compiled, false);
+    }
+}
+
+fn specific_files(targets: Vec<PathBuf>, root: PathBuf) {
+    for path in targets {
+        let parent = path.parent().unwrap();
+        let output_path = root.join(parent);
+        let input_path = root.join(path);
+        compile(
+            &input_path.to_string_lossy(),
+            &output_path.to_string_lossy(),
+        )
+        .unwrap();
     }
 }
 
@@ -146,14 +243,13 @@ pub fn clean(root: impl AsRef<Path>) {
 /// compiles everything then cleans.
 #[test]
 pub fn test_e2e() {
-    let root = "assets";
+    let root = "assets/recursive";
 
     let mut before = vec![];
     scan_recursive(root, ScanTarget::YarnFile, &mut before, true);
     scan_recursive(root, ScanTarget::YarnProject, &mut before, true);
-    scan_recursive(root, ScanTarget::Output, &mut before, true);
 
-    precompile_yarn(Extensions::Both, root);
+    precompile_yarn(Targets::AllYarnProjectsAndFiles, root);
     clean("assets");
 
     // ensure nondestructive
@@ -161,14 +257,51 @@ pub fn test_e2e() {
     let mut after = vec![];
     scan_recursive(root, ScanTarget::YarnFile, &mut after, true);
     scan_recursive(root, ScanTarget::YarnProject, &mut after, true);
-    scan_recursive(root, ScanTarget::Output, &mut after, true);
     assert_eq!(after, before);
+}
+
+#[test]
+pub fn test_specific_files() {
+    let root = "assets/specific";
+    let mut before = vec![];
+    scan_recursive(root, ScanTarget::YarnFile, &mut before, true);
+    scan_recursive(root, ScanTarget::YarnProject, &mut before, true);
+
+    precompile_yarn(
+        Targets::new(["files/loose-1.yarn", "project/normal.yarnproject"]),
+        root,
+    );
+
+    // ensure nondestructive
+    // this isn't efficient but who cares it's a test
+    let mut after = vec![];
+    scan_recursive(root, ScanTarget::YarnFile, &mut after, true);
+    scan_recursive(root, ScanTarget::YarnProject, &mut after, true);
+    assert_eq!(after, before);
+
+    let mut expected = vec![
+        "files/loose-1-Lines.csv",
+        "files/loose-1-Metadata.csv",
+        "files/loose-1.yarnc",
+        "project/normal-Lines.csv",
+        "project/normal-Metadata.csv",
+        "project/normal.yarnc",
+    ]
+    .into_iter()
+    .map(|p| PathBuf::from(root).join(p))
+    .collect::<Vec<_>>();
+    expected.sort();
+
+    let mut output = vec![];
+    scan_recursive(root, ScanTarget::Output, &mut output, true);
+    output.sort();
+    assert_eq!(output, expected);
 }
 
 /// check that scans cover the correct files
 #[test]
 pub fn scans() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/recursive");
     let mut found = vec![];
 
     let mut covered_by_yarnprojects = [
@@ -176,8 +309,6 @@ pub fn scans() {
         "/nested/deeply/file.yarn",
         "/exclusions-project/excludes.yarnproject",
         "/exclusions-project/file.yarn",
-        "/dialogue/normal.yarnproject",
-        "/dialogue/file.yarn",
     ];
     covered_by_yarnprojects.sort();
     scan_recursive(&root, ScanTarget::YarnProject, &mut found, true);
