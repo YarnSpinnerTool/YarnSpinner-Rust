@@ -71,7 +71,7 @@ fn loads_line_from_base_language_with_explicit_language() {
             "lines_with_ids/lines_with_ids.yarnproject",
         )]));
 
-    app.dialogue_runner_mut().set_text_language("en-US");
+    app.dialogue_runner_mut().set_text_language("en");
 
     app.load_lines();
 

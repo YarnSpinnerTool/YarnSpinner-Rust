@@ -7,7 +7,7 @@ use crate::{plugin::AssetRoot, prelude::*};
 use anyhow::ensure;
 use bevy::{
     asset::{
-        AssetLoader, LoadContext,
+        AssetLoader, AssetPath, LoadContext,
         io::{ErasedAssetReader, Reader, embedded::GetAssetServer},
     },
     platform::collections::HashMap,
@@ -79,24 +79,43 @@ impl YarnProject {
     }
 
     /// Returns the [`Localizations`] of this project.
+    ///
+    /// A `localisation` entry for the base language provides the base language's
+    /// assets folder. Its strings file is ignored, since base language lines come
+    /// from the compiled project. Paths are resolved relative to the `.yarnproject` file.
     pub fn localizations(&self) -> Localizations {
-        let base_localization = Localization {
-            language: self.project.base_language.clone().into(),
-            strings_file: None,
-            assets_sub_folder: None,
+        let project_path = AssetPath::from_path(&self.path()).into_owned();
+        // `resolve_embed` resolves relative to the project file's folder and normalizes `..`,
+        // so the same file always gets the same asset path.
+        let resolve = |path: &String| {
+            project_path
+                .resolve_embed(&AssetPath::parse(path))
+                .path()
+                .to_path_buf()
         };
-        let path = self.path();
-        let path = path.parent().unwrap();
-        let translations = self
+        let base_language = &self.project.base_language;
+        let base_localization = Localization {
+            language: base_language.clone().into(),
+            strings_file: None,
+            assets_sub_folder: self
+                .project
+                .localisation
+                .get(base_language)
+                .and_then(|info| info.assets.as_ref())
+                .map(resolve),
+        };
+        let mut translations: Vec<_> = self
             .project
             .localisation
             .iter()
+            .filter(|(language, _)| *language != base_language)
             .map(|(language, info)| Localization {
                 language: language.into(),
-                strings_file: info.strings.as_ref().map(|p| path.join(p)),
-                assets_sub_folder: info.assets.as_ref().map(|p| path.join(p)),
+                strings_file: info.strings.as_ref().map(resolve),
+                assets_sub_folder: info.assets.as_ref().map(resolve),
             })
             .collect();
+        translations.sort_by_key(|localization| localization.language.to_string());
         Localizations {
             base_localization,
             translations,

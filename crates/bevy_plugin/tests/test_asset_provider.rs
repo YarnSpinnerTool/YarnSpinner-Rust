@@ -1,139 +1,89 @@
 #![cfg(feature = "audio_assets")]
-use anyhow::{Result, bail};
-use bevy::platform::time::Instant;
+use anyhow::Result;
 use bevy::prelude::*;
 use bevy_yarnspinner::prelude::*;
 use utils::prelude::*;
 
 mod utils;
 
-#[test]
-fn does_not_load_asset_without_localizations() -> Result<()> {
-    let mut app = App::new();
-
+/// Spawns a runner with an [`AudioAssetProvider`] for `project`, set to `asset_language` if given,
+/// and waits until its lines and assets are available.
+fn setup_runner(app: &mut App, project: &str, asset_language: Option<&str>) {
     app.setup_default_plugins()
-        .add_plugins(YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
-            "lines_with_ids/lines_with_ids.yarnproject",
+        .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
+            project.to_owned(),
         )]));
-
     let mut dialogue_runner = app
         .load_project_and_get_dialogue_builder()
         .add_asset_provider(AudioAssetProvider::new())
         .build();
+    if let Some(language) = asset_language {
+        dialogue_runner.set_asset_language(language);
+    }
     dialogue_runner.start_node("Start");
     app.world_mut().spawn(dialogue_runner);
+    app.load_lines();
+}
 
-    let start = Instant::now();
-    loop {
-        let assets = app.clone_loaded_untyped_assets();
-        if app.dialogue_runner_mut().update_line_availability(&assets) {
-            break;
-        }
-
-        if start.elapsed().as_secs() > 2 {
-            return Ok(());
-        }
-        app.update();
-    }
-    bail!("Did not expect to load assets without localizations");
+fn asset_path(app: &App, handle: Handle<AudioSource>) -> String {
+    let asset_server = app.world().resource::<AssetServer>();
+    // Note that this does not contain backslashes on Windows
+    asset_server
+        .get_path(handle.id())
+        .unwrap()
+        .path()
+        .to_str()
+        .unwrap()
+        .to_owned()
 }
 
 #[test]
-fn does_not_load_invalid_asset_id() -> Result<()> {
+fn has_no_assets_without_assets_folder() {
     let mut app = App::new();
+    setup_runner(&mut app, "lines/lines.yarnproject", None);
 
-    app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
-            "lines_with_ids/lines_with_ids.yarnproject",
-        )])
-        .with_localizations(Localizations {
-            base_localization: "en".into(),
-            translations: vec![],
-        }),
+    let assets = app.dialogue_runner().get_assets_for_id("line:9");
+    assert!(assets.is_empty());
+}
+
+#[test]
+fn does_not_load_invalid_asset_id() {
+    let mut app = App::new();
+    setup_runner(
+        &mut app,
+        "lines_with_ids/lines_with_ids.yarnproject",
+        Some("en"),
     );
-
-    let mut dialogue_runner = app
-        .load_project_and_get_dialogue_builder()
-        .add_asset_provider(AudioAssetProvider::new())
-        .build();
-    dialogue_runner
-        .set_asset_language("en-US")
-        .start_node("Start");
-    app.world_mut().spawn(dialogue_runner);
-
-    app.load_lines();
 
     let assets = app.dialogue_runner().get_assets_for_id("line:99");
     assert!(assets.is_empty());
-    Ok(())
 }
 
 #[test]
 fn loads_asset_from_base_language_localization() -> Result<()> {
     let mut app = App::new();
-
-    app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
-            "lines_with_ids/lines_with_ids.yarnproject",
-        )])
-        .with_localizations(Localizations {
-            base_localization: "en-US".into(),
-            translations: vec![],
-        }),
-    );
-
-    let mut dialogue_runner = app
-        .load_project_and_get_dialogue_builder()
-        .add_asset_provider(AudioAssetProvider::new())
-        .build();
-    dialogue_runner.start_node("Start");
-    app.world_mut().spawn(dialogue_runner);
-    app.load_lines();
+    setup_runner(&mut app, "lines_with_ids/lines_with_ids.yarnproject", None);
 
     let assets = app.dialogue_runner().get_assets_for_id("line:9");
     assert_eq!(1, assets.len());
     let asset: Handle<AudioSource> = assets.get_handle().unwrap();
-    let asset_server = app.world().resource::<AssetServer>();
-    let path = asset_server.get_path(asset.id()).unwrap();
-
-    // Note that this does not contain backslashes on Windows
-    assert_eq!("dialogue/en-US/9.ogg", path.path().to_str().unwrap());
-
+    assert_eq!("dialogue/en-US/9.ogg", asset_path(&app, asset));
     Ok(())
 }
 
 #[test]
 fn loads_asset_from_translated_localization() -> Result<()> {
     let mut app = App::new();
-
-    app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
-            "lines_with_ids/lines_with_ids.yarnproject",
-        )])
-        .with_localizations(Localizations {
-            base_localization: "en-US".into(),
-            translations: vec!["de-CH".into()],
-        }),
+    setup_runner(
+        &mut app,
+        "lines_with_ids/lines_with_ids.yarnproject",
+        Some("de-CH"),
     );
-
-    let mut dialogue_runner = app
-        .load_project_and_get_dialogue_builder()
-        .add_asset_provider(AudioAssetProvider::new())
-        .build();
-    dialogue_runner
-        .set_asset_language("de-CH")
-        .start_node("Start");
-    app.world_mut().spawn(dialogue_runner);
-    app.load_lines();
 
     let assets = app.dialogue_runner().get_assets_for_id("line:10");
     assert_eq!(1, assets.len());
     let asset: Handle<AudioSource> = assets.get_handle().unwrap();
-    let asset_server = app.world().resource::<AssetServer>();
-    let path = asset_server.get_path(asset.id()).unwrap();
-
-    // Note that this does not contains backslashes on Windows
-    assert_eq!("dialogue/de-CH/10.ogg", path.path().to_str().unwrap());
+    assert_eq!("dialogue/de-CH/10.ogg", asset_path(&app, asset));
     Ok(())
 }
 
@@ -141,57 +91,24 @@ fn loads_asset_from_translated_localization() -> Result<()> {
 #[should_panic]
 fn panics_on_invalid_language() {
     let mut app = App::new();
-
-    app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
-            "lines_with_ids/lines_with_ids.yarnproject",
-        )])
-        .with_localizations(Localizations {
-            base_localization: "en-US".into(),
-            translations: vec!["de-CH".into()],
-        }),
+    setup_runner(
+        &mut app,
+        "lines_with_ids/lines_with_ids.yarnproject",
+        Some("fr-FR"),
     );
-
-    let mut dialogue_runner = app
-        .load_project_and_get_dialogue_builder()
-        .add_asset_provider(AudioAssetProvider::new())
-        .build();
-    dialogue_runner
-        .set_asset_language("fr-FR")
-        .start_node("Start");
-    app.world_mut().spawn(dialogue_runner);
-    app.load_lines();
 }
 
 #[test]
-fn does_not_load_asset_with_invalid_type() -> Result<()> {
+fn does_not_load_asset_with_invalid_type() {
     let mut app = App::new();
-
-    app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
-            "lines_with_ids/lines_with_ids.yarnproject",
-        )])
-        .with_localizations(Localizations {
-            base_localization: "en-US".into(),
-            translations: vec![],
-        }),
+    setup_runner(
+        &mut app,
+        "lines_with_ids/lines_with_ids.yarnproject",
+        Some("en"),
     );
-
-    let mut dialogue_runner = app
-        .load_project_and_get_dialogue_builder()
-        .add_asset_provider(AudioAssetProvider::new())
-        .build();
-
-    dialogue_runner
-        .set_asset_language("en-US")
-        .start_node("Start");
-    app.world_mut().spawn(dialogue_runner);
-
-    app.load_lines();
 
     let assets = app.dialogue_runner().get_assets_for_id("line:9");
     assert_eq!(1, assets.len());
     let asset: Option<Handle<YarnProject>> = assets.get_handle();
     assert!(asset.is_none());
-    Ok(())
 }

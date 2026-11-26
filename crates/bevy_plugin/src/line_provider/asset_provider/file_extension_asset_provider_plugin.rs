@@ -185,11 +185,10 @@ impl AssetProvider for FileExtensionAssetProvider {
             && let Some(localizations) = self.localizations.as_ref()
         {
             if let Some(localization) = localizations.supported_localization(language) {
-                let dir = localization
-                    .assets_sub_folder
-                    .as_ref()
-                    .expect("assets subfolder path must be specified")
-                    .as_path();
+                // A localization without an assets folder has no line assets.
+                let Some(dir) = localization.assets_sub_folder.as_deref() else {
+                    return default();
+                };
                 let file_name_without_extension = line.id.0.trim_start_matches(LINE_ID_PREFIX);
                 let assets = self
                     .file_extensions
@@ -221,13 +220,12 @@ impl FileExtensionAssetProvider {
             && let Some(localizations) = self.localizations.as_ref()
         {
             if let Some(localization) = localizations.supported_localization(language) {
-                let dir = localization
-                    .assets_sub_folder
-                    .as_ref()
-                    .expect("assets subfolder must be specified")
-                    .as_path();
                 self.loading_handles.clear();
                 self.loaded_handles.clear();
+                // A localization without an assets folder has no line assets.
+                let Some(dir) = localization.assets_sub_folder.as_deref() else {
+                    return;
+                };
                 let Some(asset_server) = self.asset_server.as_ref() else {
                     return;
                 };

@@ -5,9 +5,12 @@
   ],
   "excludeFiles": [],
   "localisation": {
+    "en": {
+        "assets": "../dialogue/en-US/"
+    },
     "de-CH": {
         "assets": "../dialogue/de-CH/",
-        "strings": "../dialogue/de-CH/de-CH.strings.csv"
+        "strings": "../dialogue/de-CH.strings.csv"
     }
   },
   "baseLanguage": "en",

@@ -1,6 +1,6 @@
 #![allow(dead_code)]
 
-use bevy::asset::{LoadedUntypedAsset, UntypedAssetLoadFailedEvent};
+use bevy::asset::{AssetLoadFailedEvent, LoadedUntypedAsset};
 #[cfg(feature = "audio_assets")]
 use bevy::audio::AudioPlugin;
 use bevy::ecs::system::SystemState;
@@ -9,6 +9,7 @@ use bevy_yarnspinner::UnderlyingYarnLine;
 use bevy_yarnspinner::prelude::*;
 use std::fmt::Debug;
 use std::path::{Path, PathBuf};
+use yarnspinner::core::StringsFile;
 
 pub mod assertion;
 
@@ -122,17 +123,18 @@ impl AppExt for App {
         let start = std::time::Instant::now();
         let mut failures = self
             .world()
-            .resource::<Messages<UntypedAssetLoadFailedEvent>>()
+            .resource::<Messages<AssetLoadFailedEvent<StringsFile>>>()
             .get_cursor();
         loop {
             let assets = self.clone_loaded_untyped_assets();
             if self.dialogue_runner_mut().update_line_availability(&assets) {
                 break;
             }
-            // Line providers wait on their assets forever, so surface failed loads here.
+            // The text provider waits on its strings file forever, so surface a failed load here.
+            // Other failures are expected: asset providers probe every file extension per line.
             let messages = self
                 .world()
-                .resource::<Messages<UntypedAssetLoadFailedEvent>>();
+                .resource::<Messages<AssetLoadFailedEvent<StringsFile>>>();
             if let Some(failure) = failures.read(messages).next() {
                 panic!("Failed to load {}: {}", failure.path, failure.error);
             }
