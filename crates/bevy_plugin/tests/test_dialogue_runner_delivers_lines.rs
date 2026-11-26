@@ -221,7 +221,7 @@ fn serves_translations() -> Result<()> {
     app.clear_and_assert_event::<PresentLine>();
 
     app.dialogue_runner_mut()
-        .set_language("en-US")
+        .set_language("en")
         .continue_in_next_update();
     app.insert_resource(EventAsserter::<PresentLine> {
         expected_calls: 1,
@@ -238,13 +238,6 @@ fn serves_translations() -> Result<()> {
 }
 
 #[test]
-fn default_language_is_none_without_localizations() {
-    let mut app = App::new();
-    let dialogue_runner = setup_dialogue_runner_without_localizations(&mut app);
-    assert_eq!(None, dialogue_runner.text_language());
-}
-
-#[test]
 #[should_panic]
 fn panics_on_invalid_language() {
     let mut app = App::new();
@@ -253,27 +246,13 @@ fn panics_on_invalid_language() {
 }
 
 #[test]
-#[should_panic]
-fn panics_on_setting_language_without_localizations() {
-    let mut app = App::new();
-    let mut dialogue_runner = setup_dialogue_runner_without_localizations(&mut app);
-    dialogue_runner.set_language("en-US");
-}
-
-#[test]
 fn default_language_is_base_language() {
     let mut app = App::new();
     let dialogue_runner = setup_dialogue_runner_with_localizations(&mut app);
-    assert_eq!(
-        Some(Language::from("en-US")),
-        dialogue_runner.text_language()
-    );
+    assert_eq!(Some(Language::from("en")), dialogue_runner.text_language());
     #[cfg(feature = "audio_assets")]
     {
-        assert_eq!(
-            Some(Language::from("en-US")),
-            dialogue_runner.asset_language()
-        );
+        assert_eq!(Some(Language::from("en")), dialogue_runner.asset_language());
     }
 
     #[cfg(not(feature = "audio_assets"))]

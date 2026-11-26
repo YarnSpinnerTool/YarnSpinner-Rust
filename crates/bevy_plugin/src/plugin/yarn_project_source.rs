@@ -118,6 +118,11 @@ impl YarnProjects {
         self.sources.get(&source.into())
     }
 
+    /// Every requested source with its current state, including loading and failed ones.
+    pub fn statuses(&self) -> impl Iterator<Item = (&YarnProjectSource, &YarnSourceStatus)> {
+        self.sources.iter()
+    }
+
     /// The projects a source resolved to. `None` if it was never loaded, is still
     /// loading, or failed.
     pub fn handles(&self, source: impl Into<YarnProjectSource>) -> Option<&[Handle<YarnProject>]> {

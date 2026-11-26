@@ -11,11 +11,18 @@ fn project_source() -> YarnProjectSource {
     YarnProjectSource::file("ysc/project.yarnproject")
 }
 
-fn copy_fixture_sources(dest: &Path) {
+fn copy_fixture(dest: &Path) {
     let from = project_root_path().join("assets/ysc");
     let to = dest.join("ysc");
     fs::create_dir_all(&to).unwrap();
-    for file in ["start.yarn", "shop.yarn", "project.yarnproject"] {
+    for file in [
+        "start.yarn",
+        "shop.yarn",
+        "project.yarnproject",
+        "project.yarnc",
+        "project-Lines.csv",
+        "project-Metadata.csv",
+    ] {
         fs::copy(from.join(file), to.join(file)).unwrap();
     }
 }
@@ -29,7 +36,7 @@ fn owned_texts(project: &YarnProject) -> Vec<String> {
 #[test]
 fn loads_precompiled_project_without_ysc() {
     let dir = tempdir().unwrap();
-    copy_fixture_sources(dir.path());
+    copy_fixture(dir.path());
 
     let mut app = App::new();
     app.setup_default_plugins_for_path(dir.path())
@@ -40,25 +47,23 @@ fn loads_precompiled_project_without_ysc() {
         .add_systems(
             Update,
             |projects: Res<YarnProjects>,
+             asset_server: Res<AssetServer>,
              mut commands: Commands,
              project_assets: Res<Assets<YarnProject>>| {
-                let handles = if let Some(status) = projects.get_status(project_source()) {
-                    match status {
-                        YarnSourceStatus::Loading => return,
-                        YarnSourceStatus::Resolved(handles) => handles,
-                        YarnSourceStatus::Failed(asset_load_error) => {
-                            commands.write_message(AppExit::error());
-                            error!("{asset_load_error}");
-                            return;
-                        }
+                let project = match poll_project(
+                    &project_source(),
+                    &projects,
+                    &asset_server,
+                    &project_assets,
+                ) {
+                    Ok(Some(project)) => project,
+                    Ok(None) => return,
+                    Err(error) => {
+                        error!("{error}");
+                        commands.write_message(AppExit::error());
+                        return;
                     }
-                } else {
-                    return;
                 };
-
-                let project = project_assets
-                    .get(handles.first().expect("only one should be loaded"))
-                    .expect("yarn project is ready for use");
 
                 let texts = owned_texts(project);
                 cmd_assert!(
@@ -87,7 +92,7 @@ fn loads_precompiled_project_without_ysc() {
 #[test]
 fn recompiles_project_when_a_source_changes() {
     let dir = tempdir().unwrap();
-    copy_fixture_sources(dir.path());
+    copy_fixture(dir.path());
     let start = dir.path().join("ysc/start.yarn");
 
     let mut app = App::new();
@@ -96,26 +101,24 @@ fn recompiles_project_when_a_source_changes() {
         .add_systems(
             Update,
             move |projects: Res<YarnProjects>,
+                  asset_server: Res<AssetServer>,
                   project_assets: Res<Assets<YarnProject>>,
                   mut edited: Local<bool>,
                   mut commands: Commands| {
-                let handles = if let Some(status) = projects.get_status(project_source()) {
-                    match status {
-                        YarnSourceStatus::Loading => return,
-                        YarnSourceStatus::Resolved(handles) => handles,
-                        YarnSourceStatus::Failed(asset_load_error) => {
-                            commands.write_message(AppExit::error());
-                            error!("{asset_load_error}");
-                            return;
-                        }
+                let project = match poll_project(
+                    &project_source(),
+                    &projects,
+                    &asset_server,
+                    &project_assets,
+                ) {
+                    Ok(Some(project)) => project,
+                    Ok(None) => return,
+                    Err(error) => {
+                        error!("{error}");
+                        commands.write_message(AppExit::error());
+                        return;
                     }
-                } else {
-                    return;
                 };
-
-                let project = project_assets
-                    .get(handles.first().expect("only one should be loaded"))
-                    .expect("yarn project is ready for use");
                 let texts = owned_texts(project);
                 if !*edited {
                     cmd_assert!(

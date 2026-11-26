@@ -188,7 +188,13 @@ fn can_select_by_line_id() -> Result<()> {
 fn delivers_options_with_localizations_from_another_asset_root() -> Result<()> {
     let dir = tempdir()?;
     fs::create_dir(dir.path().join("options"))?;
-    for file in ["options/options.yarn", "options/options.yarnproject"] {
+    for file in [
+        "options/options.yarn",
+        "options/options.yarnproject",
+        "options/options.yarnc",
+        "options/options-Lines.csv",
+        "options/options-Metadata.csv",
+    ] {
         fs::copy(
             project_root_path().join("assets").join(file),
             dir.path().join(file),

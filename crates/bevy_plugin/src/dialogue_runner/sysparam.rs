@@ -54,7 +54,10 @@ pub struct DialogueRunners<'w, 's> {
 impl std::fmt::Debug for DialogueRunners<'_, '_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("DialogueRunners")
-            .field("runners", &self.runners.iter().map(|(e, _)| e).collect::<Vec<_>>())
+            .field(
+                "runners",
+                &self.runners.iter().map(|(e, _)| e).collect::<Vec<_>>(),
+            )
             .finish_non_exhaustive()
     }
 }

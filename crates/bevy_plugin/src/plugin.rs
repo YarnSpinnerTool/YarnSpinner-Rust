@@ -92,12 +92,13 @@ impl YarnApp for App {
     }
 
     fn register_sub_plugins(&mut self) -> &mut Self {
-        self.add_plugins(crate::assets::plugin)
+        // ysc must come before assets
+        self.add_plugins(crate::ysc::plugin)
+            .add_plugins(crate::assets::plugin)
             .add_plugins(yarn_project_source::plugin)
             .add_plugins(crate::dialogue_runner::plugin)
             .add_plugins(crate::line_provider::line_provider_plugin)
             .add_plugins(crate::commands::commands_plugin)
-            .add_plugins(crate::ysc::plugin)
     }
 
     fn register_asset_root(&mut self) -> &mut Self {

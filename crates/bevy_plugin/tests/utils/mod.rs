@@ -1,6 +1,6 @@
 #![allow(dead_code)]
 
-use bevy::asset::LoadedUntypedAsset;
+use bevy::asset::{LoadedUntypedAsset, UntypedAssetLoadFailedEvent};
 #[cfg(feature = "audio_assets")]
 use bevy::audio::AudioPlugin;
 use bevy::ecs::system::SystemState;
@@ -85,12 +85,14 @@ impl AppExt for App {
                 "Timed out waiting for a yarn project to load: {:?}",
                 self.world().resource::<YarnProjects>()
             );
-            let handles: Vec<_> = self
-                .world()
-                .resource::<YarnProjects>()
-                .iter()
-                .map(|(_, handle)| handle.clone())
-                .collect();
+            let projects = self.world().resource::<YarnProjects>();
+            #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+            for (source, status) in projects.statuses() {
+                if let YarnSourceStatus::Failed(error) = status {
+                    panic!("Failed to load yarn source {source:?}: {error}");
+                }
+            }
+            let handles: Vec<_> = projects.iter().map(|(_, handle)| handle.clone()).collect();
             match handles.as_slice() {
                 [] => {}
                 [handle] => {
@@ -117,11 +119,27 @@ impl AppExt for App {
 
     fn load_lines(&mut self) -> &mut App {
         self.load_project();
+        let start = std::time::Instant::now();
+        let mut failures = self
+            .world()
+            .resource::<Messages<UntypedAssetLoadFailedEvent>>()
+            .get_cursor();
         loop {
             let assets = self.clone_loaded_untyped_assets();
             if self.dialogue_runner_mut().update_line_availability(&assets) {
                 break;
             }
+            // Line providers wait on their assets forever, so surface failed loads here.
+            let messages = self
+                .world()
+                .resource::<Messages<UntypedAssetLoadFailedEvent>>();
+            if let Some(failure) = failures.read(messages).next() {
+                panic!("Failed to load {}: {}", failure.path, failure.error);
+            }
+            assert!(
+                start.elapsed() < std::time::Duration::from_secs(30),
+                "Timed out waiting for lines to become available"
+            );
             self.update();
         }
         self
@@ -257,6 +275,30 @@ impl DialogueRunnerExt for DialogueRunner {
         self.asset_providers()
             .map(|p| p.get_assets(&line_id))
             .collect()
+    }
+}
+
+/// Polls the single project behind `source`. `Ok(None)` while it (or its dependencies) are still
+/// loading, `Err` if loading failed.
+pub fn poll_project<'a>(
+    source: &YarnProjectSource,
+    projects: &YarnProjects,
+    asset_server: &AssetServer,
+    project_assets: &'a Assets<YarnProject>,
+) -> Result<Option<&'a YarnProject>, String> {
+    use bevy::asset::RecursiveDependencyLoadState as State;
+    let handle = match projects.get_status(source.clone()) {
+        None | Some(YarnSourceStatus::Loading) => return Ok(None),
+        Some(YarnSourceStatus::Failed(error)) => return Err(error.to_string()),
+        Some(YarnSourceStatus::Resolved(handles)) => match handles.as_slice() {
+            [handle] => handle,
+            other => return Err(format!("expected one project, found {}", other.len())),
+        },
+    };
+    match asset_server.recursive_dependency_load_state(handle) {
+        State::Loaded => Ok(project_assets.get(handle)),
+        State::Failed(error) => Err(error.to_string()),
+        State::Loading | State::NotLoaded => Ok(None),
     }
 }
 

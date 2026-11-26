@@ -43,11 +43,13 @@ fn does_not_load_invalid_asset_id() -> Result<()> {
     let mut app = App::new();
 
     app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file("lines_with_ids/lines_with_ids.yarnproject")])
-            .with_localizations(Localizations {
-                base_localization: "en-US".into(),
-                translations: vec![],
-            }),
+        YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+            "lines_with_ids/lines_with_ids.yarnproject",
+        )])
+        .with_localizations(Localizations {
+            base_localization: "en".into(),
+            translations: vec![],
+        }),
     );
 
     let mut dialogue_runner = app
@@ -71,11 +73,13 @@ fn loads_asset_from_base_language_localization() -> Result<()> {
     let mut app = App::new();
 
     app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file("lines_with_ids/lines_with_ids.yarnproject")])
-            .with_localizations(Localizations {
-                base_localization: "en-US".into(),
-                translations: vec![],
-            }),
+        YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+            "lines_with_ids/lines_with_ids.yarnproject",
+        )])
+        .with_localizations(Localizations {
+            base_localization: "en-US".into(),
+            translations: vec![],
+        }),
     );
 
     let mut dialogue_runner = app
@@ -103,11 +107,13 @@ fn loads_asset_from_translated_localization() -> Result<()> {
     let mut app = App::new();
 
     app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file("lines_with_ids/lines_with_ids.yarnproject")])
-            .with_localizations(Localizations {
-                base_localization: "en-US".into(),
-                translations: vec!["de-CH".into()],
-            }),
+        YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+            "lines_with_ids/lines_with_ids.yarnproject",
+        )])
+        .with_localizations(Localizations {
+            base_localization: "en-US".into(),
+            translations: vec!["de-CH".into()],
+        }),
     );
 
     let mut dialogue_runner = app
@@ -137,11 +143,13 @@ fn panics_on_invalid_language() {
     let mut app = App::new();
 
     app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file("lines_with_ids/lines_with_ids.yarnproject")])
-            .with_localizations(Localizations {
-                base_localization: "en-US".into(),
-                translations: vec!["de-CH".into()],
-            }),
+        YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+            "lines_with_ids/lines_with_ids.yarnproject",
+        )])
+        .with_localizations(Localizations {
+            base_localization: "en-US".into(),
+            translations: vec!["de-CH".into()],
+        }),
     );
 
     let mut dialogue_runner = app
@@ -160,11 +168,13 @@ fn does_not_load_asset_with_invalid_type() -> Result<()> {
     let mut app = App::new();
 
     app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file("lines_with_ids/lines_with_ids.yarnproject")])
-            .with_localizations(Localizations {
-                base_localization: "en-US".into(),
-                translations: vec![],
-            }),
+        YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+            "lines_with_ids/lines_with_ids.yarnproject",
+        )])
+        .with_localizations(Localizations {
+            base_localization: "en-US".into(),
+            translations: vec![],
+        }),
     );
 
     let mut dialogue_runner = app

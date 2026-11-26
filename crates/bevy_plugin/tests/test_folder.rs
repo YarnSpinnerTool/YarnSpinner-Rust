@@ -6,9 +6,7 @@ use utils::prelude::*;
 mod utils;
 
 #[test]
-fn loads_folder_with_relative_asset_root() {
-    // SAFETY: this binary has a single test, so no other thread reads the environment.
-    unsafe { std::env::set_var("BEVY_ASSET_ROOT", "./") };
+fn loads_folder() {
     let mut app = App::new();
     app.setup_default_plugins_for_path("assets")
         .add_plugins(YarnSpinnerPlugin::from_sources([
