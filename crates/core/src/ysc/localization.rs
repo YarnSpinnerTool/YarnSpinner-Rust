@@ -134,15 +134,7 @@ impl StringsFile {
         Ok(Self(records))
     }
 
-    pub fn get_offending_language(
-        &self,
-        expected_language: &Language,
-    ) -> Option<&StringsFileRecord> {
-        self.0
-            .values()
-            .find(|record| &record.language != expected_language)
-    }
-
+    /// Iterate over the underlying map
     pub fn iter(&self) -> impl Iterator<Item = (&LineId, &StringsFileRecord)> {
         self.0.iter()
     }

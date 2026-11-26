@@ -95,8 +95,24 @@ pub(crate) fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
     });
 }
 
-pub(crate) fn spawn_dialogue_runner(mut commands: Commands, project: Res<YarnProject>) {
-    let mut dialogue_runner = project.create_dialogue_runner(&mut commands);
+pub(crate) fn dialogue() -> YarnProjectSource {
+    YarnProjectSource::file("dialogue/dialogue.yarnproject")
+}
+
+pub(crate) fn spawn_dialogue_runner(
+    mut runners: DialogueRunners,
+    projects: Res<YarnProjects>,
+    mut commands: Commands,
+) -> Result {
+    let Some(project) = projects.get_handle(dialogue()) else {
+        return Ok(());
+    };
+    if !runners.is_ready(project)? {
+        return Ok(());
+    }
+    let Some(mut dialogue_runner) = runners.create(project) else {
+        return Ok(());
+    };
     dialogue_runner
         .commands_mut()
         .add_command("change_sprite", commands.register_system(change_sprite))
@@ -110,8 +126,9 @@ pub(crate) fn spawn_dialogue_runner(mut commands: Commands, project: Res<YarnPro
         )
         .add_command("show_bang", commands.register_system(show_bang));
     // Immediately start showing the dialogue
-    dialogue_runner.start_node("Start");
+    dialogue_runner.try_start_node("Start")?;
     commands.spawn(dialogue_runner);
+    Ok(())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Component)]

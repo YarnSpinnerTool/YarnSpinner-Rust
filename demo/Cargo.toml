@@ -19,3 +19,6 @@ bevy_sprite3d = "10.1.0"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.4", features = ["wasm_js"] }
+
+[build-dependencies]
+yarnspinner_build_scripts = { version = "0.1.0", path = "../crates/build_script" }

@@ -210,7 +210,10 @@ impl TextProvider for StringsFileTextProvider {
         if has_no_translation_yet || strings_file_has_changed() {
             let strings_file = world.resource::<Assets<StringsFile>>().get(handle).unwrap();
             let expected_language = self.language.as_ref().unwrap();
-            if let Some(record) = strings_file.get_offending_language(expected_language) {
+            if let Some((_, record)) = &strings_file
+                .iter()
+                .find(|(_, record)| &record.language != expected_language)
+            {
                 let path = self.asset_server.get_path(handle).unwrap();
                 panic!(
                     "Expected strings file at {path} to only contain language {expected_language}, but its entry with id \"{id}\" is for language {actual_language}.",

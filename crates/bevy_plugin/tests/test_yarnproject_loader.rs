@@ -23,7 +23,7 @@ fn check_project(
     projects: Res<YarnProjects>,
     mut commands: Commands,
 ) {
-    let handle = projects.asset_handle_from_source(source()).unwrap();
+    let handle = projects.get_handle(source()).unwrap();
     let state = asset_server.load_state(handle);
     if state.is_loading() {
         return;

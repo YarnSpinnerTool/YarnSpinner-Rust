@@ -35,7 +35,7 @@ fn main() {
                 meta_check: AssetMetaCheck::Never,
                 ..default()
             }),
-        ManualYarnSpinnerPlugin::with_yarn_source(YarnFileSource::file("dialogue/story.yarn")),
+        YarnSpinnerPlugin::from_sources([dialogue()]),
         ExampleYarnSpinnerDialogueViewPlugin::new(),
         Sprite3dPlugin,
     ))
@@ -44,7 +44,7 @@ fn main() {
     .add_systems(
         Update,
         (
-            spawn_dialogue_runner.run_if(resource_added::<YarnProject>),
+            spawn_dialogue_runner.run_if(not(any_with_component::<DialogueRunner>)),
             adapt_materials.run_if(any_with_component::<WorldInstance>),
             spawn_sprites.run_if(sprites_have_loaded),
         ),

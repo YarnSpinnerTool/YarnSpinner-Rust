@@ -2046,6 +2046,7 @@ dependencies = [
  "bevy_yarnspinner",
  "bevy_yarnspinner_example_dialogue_view",
  "getrandom 0.4.1",
+ "yarnspinner_build_scripts",
 ]
 
 [[package]]

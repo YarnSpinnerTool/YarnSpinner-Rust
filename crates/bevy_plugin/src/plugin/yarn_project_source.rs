@@ -138,10 +138,7 @@ impl YarnProjects {
     /// Shortcut for the handle of a file or handle source, e.g.
     /// `projects.handle(YarnProjectSource::file("dialogue/hello_world.yarnproject"))`.
     /// `None` unless the source resolved to exactly one project.
-    pub fn asset_handle_from_source(
-        &self,
-        source: impl Into<YarnProjectSource>,
-    ) -> Option<&Handle<YarnProject>> {
+    pub fn get_handle(&self, source: impl Into<YarnProjectSource>) -> Option<&Handle<YarnProject>> {
         match self.handles(source)? {
             [handle] => Some(handle),
             _ => None,

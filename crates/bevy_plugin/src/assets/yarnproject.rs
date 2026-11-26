@@ -1,7 +1,4 @@
-use std::{
-    path::{Path, PathBuf},
-    process::{ExitStatus, Stdio},
-};
+use std::path::{Path, PathBuf};
 
 use crate::{plugin::AssetRoot, prelude::*};
 use anyhow::ensure;
