@@ -9,7 +9,7 @@ fn loads_line_without_localization() {
     let mut app = App::new();
 
     app.setup_default_plugins()
-        .add_plugins(YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+        .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
             "lines_with_ids/lines_with_ids.yarnproject",
         )]));
 
@@ -29,7 +29,7 @@ fn fails_to_get_invalid_line() {
     let mut app = App::new();
 
     app.setup_default_plugins()
-        .add_plugins(YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+        .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
             "lines_with_ids/lines_with_ids.yarnproject",
         )]));
 
@@ -44,13 +44,10 @@ fn fails_to_get_invalid_line() {
 fn loads_line_from_base_language_without_explicit_language() {
     let mut app = App::new();
 
-    app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file("lines_with_ids/lines_with_ids.yarnproject")])
-            .with_localizations(Localizations {
-                base_localization: "en-US".into(),
-                translations: vec!["de-CH".into()],
-            }),
-    );
+    app.setup_default_plugins()
+        .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
+            "lines_with_ids/lines_with_ids.yarnproject",
+        )]));
 
     app.load_lines();
 
@@ -69,13 +66,10 @@ fn loads_line_from_base_language_without_explicit_language() {
 fn loads_line_from_base_language_with_explicit_language() {
     let mut app = App::new();
 
-    app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file("lines_with_ids/lines_with_ids.yarnproject")])
-            .with_localizations(Localizations {
-                base_localization: "en-US".into(),
-                translations: vec!["de-CH".into()],
-            }),
-    );
+    app.setup_default_plugins()
+        .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
+            "lines_with_ids/lines_with_ids.yarnproject",
+        )]));
 
     app.dialogue_runner_mut().set_text_language("en-US");
 
@@ -97,13 +91,10 @@ fn loads_line_from_base_language_with_explicit_language() {
 fn panics_when_loading_missing_language() {
     let mut app = App::new();
 
-    app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file("lines_with_ids/lines_with_ids.yarnproject")])
-            .with_localizations(Localizations {
-                base_localization: "en-US".into(),
-                translations: vec!["de-CH".into()],
-            }),
-    );
+    app.setup_default_plugins()
+        .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
+            "lines_with_ids/lines_with_ids.yarnproject",
+        )]));
 
     app.dialogue_runner_mut().set_text_language("fr-FR");
 
@@ -114,13 +105,10 @@ fn panics_when_loading_missing_language() {
 fn loads_line_from_fallback_on_missing_line() {
     let mut app = App::new();
 
-    app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file("lines_with_ids/lines_with_ids.yarnproject")])
-            .with_localizations(Localizations {
-                base_localization: "en-US".into(),
-                translations: vec!["de-CH".into()],
-            }),
-    );
+    app.setup_default_plugins()
+        .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
+            "lines_with_ids/lines_with_ids.yarnproject",
+        )]));
 
     app.dialogue_runner_mut().set_text_language("de-CH");
 
@@ -138,13 +126,10 @@ fn loads_line_from_fallback_on_missing_line() {
 fn loads_line_from_translated_language() {
     let mut app = App::new();
 
-    app.setup_default_plugins().add_plugins(
-        YarnSpinnerPlugin::with_projects([YarnProjectSource::file("lines_with_ids/lines_with_ids.yarnproject")])
-            .with_localizations(Localizations {
-                base_localization: "en-US".into(),
-                translations: vec!["de-CH".into()],
-            }),
-    );
+    app.setup_default_plugins()
+        .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
+            "lines_with_ids/lines_with_ids.yarnproject",
+        )]));
 
     app.dialogue_runner_mut().set_text_language("de-CH");
 

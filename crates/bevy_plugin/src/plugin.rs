@@ -1,6 +1,6 @@
 mod yarn_project_source;
 
-pub use yarn_project_source::{SourceState, YarnProjectSource, YarnProjects};
+pub use yarn_project_source::{YarnProjectSource, YarnProjects, YarnSourceStatus};
 
 use crate::prelude::*;
 #[cfg(not(target_arch = "wasm32"))]
@@ -39,7 +39,7 @@ impl YarnSpinnerPlugin {
     ///     )]),
     /// ));
     /// ```
-    pub fn with_projects(sources: impl IntoIterator<Item = impl Into<YarnProjectSource>>) -> Self {
+    pub fn from_sources(sources: impl IntoIterator<Item = impl Into<YarnProjectSource>>) -> Self {
         Self {
             sources: sources.into_iter().map(Into::into).collect(),
         }
@@ -97,6 +97,7 @@ impl YarnApp for App {
             .add_plugins(crate::dialogue_runner::plugin)
             .add_plugins(crate::line_provider::line_provider_plugin)
             .add_plugins(crate::commands::commands_plugin)
+            .add_plugins(crate::ysc::plugin)
     }
 
     fn register_asset_root(&mut self) -> &mut Self {

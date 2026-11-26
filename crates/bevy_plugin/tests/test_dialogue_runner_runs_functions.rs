@@ -54,7 +54,7 @@ impl FunctionAppExt for App {
 
         let mut dialogue_runner = self
             .setup_default_plugins()
-            .add_plugins(YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+            .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
                 "functions/functions.yarnproject",
             )]))
             .dialogue_runner_mut();

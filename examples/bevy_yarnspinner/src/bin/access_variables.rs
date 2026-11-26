@@ -11,7 +11,7 @@ fn main() {
     let mut app = App::new();
     app.add_plugins((
         DefaultPlugins,
-        YarnSpinnerPlugin::with_projects([access_variables()]),
+        YarnSpinnerPlugin::from_sources([access_variables()]),
         ExampleYarnSpinnerDialogueViewPlugin::new(),
     ))
     .add_systems(Startup, setup_camera)
@@ -30,7 +30,7 @@ fn setup_camera(mut commands: Commands) {
 }
 
 fn spawn_dialogue_runner(mut runners: DialogueRunners, projects: Res<YarnProjects>) -> Result {
-    let Some(project) = projects.handle(access_variables()) else {
+    let Some(project) = projects.get_handle(access_variables()) else {
         return Ok(());
     };
     if runners.is_ready(project)? {

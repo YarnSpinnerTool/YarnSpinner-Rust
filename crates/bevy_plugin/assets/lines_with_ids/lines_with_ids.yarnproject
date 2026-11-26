@@ -4,7 +4,12 @@
     "**/*.yarn"
   ],
   "excludeFiles": [],
-  "localisation": {},
+  "localisation": {
+    "de-CH": {
+        "assets": "../dialogue/de-CH/",
+        "strings": "../dialogue/de-CH/de-CH.strings.csv"
+    }
+  },
   "baseLanguage": "en",
   "compilerOptions": {}
 }

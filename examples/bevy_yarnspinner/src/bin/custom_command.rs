@@ -11,7 +11,7 @@ fn main() {
     let mut app = App::new();
     app.add_plugins((
         DefaultPlugins,
-        YarnSpinnerPlugin::with_projects([custom_command()]),
+        YarnSpinnerPlugin::from_sources([custom_command()]),
         ExampleYarnSpinnerDialogueViewPlugin::new(),
     ))
     .add_systems(Startup, setup_camera)
@@ -31,7 +31,7 @@ fn spawn_dialogue_runner(
     projects: Res<YarnProjects>,
     mut commands: Commands,
 ) -> Result {
-    let Some(project) = projects.handle(custom_command()) else {
+    let Some(project) = projects.get_handle(custom_command()) else {
         return Ok(());
     };
     if !runners.is_ready(project)? {

@@ -11,13 +11,9 @@ struct ProjectHandle(Handle<YarnProject>);
 fn loads_yarnproject_as_asset() {
     let mut app = App::new();
     app.setup_default_plugins()
-        .add_plugins(YarnSpinnerPlugin::deferred())
-        .add_systems(
-            Startup,
-            |mut commands: Commands, asset_server: Res<AssetServer>| {
-                commands.insert_resource(ProjectHandle(asset_server.load("lines/lines.yarnproject")));
-            },
-        )
+        .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
+            "lines/lines.yarnproject",
+        )]))
         .add_systems(Update, check_project);
     assert!(app.run().is_success());
 }

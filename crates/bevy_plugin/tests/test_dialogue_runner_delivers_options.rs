@@ -194,7 +194,6 @@ fn delivers_options_with_localizations_from_another_asset_root() -> Result<()> {
             dir.path().join(file),
         )?;
     }
-    compile_yarn(dir.path(), &["options/options.yarnproject"], "options");
     let mut app = App::new();
     app.setup_default_plugins_for_path(dir.path())
         .setup_dialogue_runner_with_localizations()
@@ -215,7 +214,7 @@ trait OptionTestAppExt {
 impl OptionTestAppExt for App {
     fn setup_dialogue_runner(&mut self) -> Mut<'_, DialogueRunner> {
         self.setup_default_plugins()
-            .add_plugins(YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+            .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
                 "options/options.yarnproject",
             )]))
             .add_plugins(AssertionPlugin)
@@ -223,13 +222,9 @@ impl OptionTestAppExt for App {
     }
 
     fn setup_dialogue_runner_with_localizations(&mut self) -> Mut<'_, DialogueRunner> {
-        self.add_plugins(
-            YarnSpinnerPlugin::with_projects([YarnProjectSource::file("options/options.yarnproject")])
-                .with_localizations(Localizations {
-                    base_localization: "en-US".into(),
-                    translations: vec!["de-CH".into()],
-                }),
-        )
+        self.add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
+            "options/options.yarnproject",
+        )]))
         .add_plugins(AssertionPlugin)
         .dialogue_runner_mut()
     }

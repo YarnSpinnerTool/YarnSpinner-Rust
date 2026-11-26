@@ -114,6 +114,7 @@ mod line_provider;
 mod localizations;
 mod plugin;
 mod utils;
+mod ysc;
 pub use anyhow::{Error, Result};
 
 pub mod default_impl {
@@ -151,8 +152,10 @@ pub mod prelude {
         line_provider::{AssetProvider, LineAssets, TextProvider},
         localizations::{Localization, Localizations},
         plugin::{
-            SourceState, YarnProjectSource, YarnProjects, YarnSpinnerPlugin, YarnSpinnerSystemSet,
+            YarnProjectSource, YarnProjects, YarnSourceStatus, YarnSpinnerPlugin,
+            YarnSpinnerSystemSet,
         },
+        ysc::YscSettings,
     };
     pub(crate) use anyhow::Error;
     pub(crate) use serde::{Deserialize, Serialize};

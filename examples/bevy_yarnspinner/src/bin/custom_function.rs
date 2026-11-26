@@ -11,7 +11,7 @@ fn main() {
     let mut app = App::new();
     app.add_plugins((
         DefaultPlugins,
-        YarnSpinnerPlugin::with_projects([custom_function()]),
+        YarnSpinnerPlugin::from_sources([custom_function()]),
         ExampleYarnSpinnerDialogueViewPlugin::new(),
     ))
     .insert_resource(Counter(42))
@@ -35,7 +35,7 @@ fn spawn_dialogue_runner(
     projects: Res<YarnProjects>,
     mut commands: Commands,
 ) -> Result {
-    let Some(project) = projects.handle(custom_function()) else {
+    let Some(project) = projects.get_handle(custom_function()) else {
         return Ok(());
     };
     if !runners.is_ready(project)? {

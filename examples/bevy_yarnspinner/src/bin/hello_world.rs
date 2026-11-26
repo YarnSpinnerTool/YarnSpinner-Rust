@@ -14,7 +14,7 @@ fn main() {
     app.add_plugins((
         DefaultPlugins,
         // Register the Yarn Spinner plugin and load our project on startup.
-        YarnSpinnerPlugin::with_projects([hello_world()]),
+        YarnSpinnerPlugin::from_sources([hello_world()]),
         // Initialize the bundled example UI
         ExampleYarnSpinnerDialogueViewPlugin::new(),
     ))
@@ -34,7 +34,7 @@ fn setup_camera(mut commands: Commands) {
 
 fn spawn_dialogue_runner(mut runners: DialogueRunners, projects: Res<YarnProjects>) -> Result {
     // Look up the handle of the project we loaded in `main`.
-    let Some(project) = projects.handle(hello_world()) else {
+    let Some(project) = projects.get_handle(hello_world()) else {
         return Ok(());
     };
     // Wait until the project has finished loading. Errors if it failed to load.

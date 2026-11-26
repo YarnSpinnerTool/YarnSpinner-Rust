@@ -122,7 +122,7 @@ impl CommandAppExt for App {
                 });
         let mut dialogue_runner = self
             .setup_default_plugins()
-            .add_plugins(YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+            .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
                 "commands/commands.yarnproject",
             )]))
             .add_plugins(AssertionPlugin)
@@ -140,7 +140,7 @@ impl CommandAppExt for App {
 
     fn setup_dialogue_runner_for_wait(&mut self) -> Mut<'_, DialogueRunner> {
         self.setup_default_plugins()
-            .add_plugins(YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+            .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
                 "wait/wait.yarnproject",
             )]))
             .add_plugins(AssertionPlugin)
