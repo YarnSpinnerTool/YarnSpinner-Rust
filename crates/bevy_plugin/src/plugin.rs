@@ -34,7 +34,7 @@ impl YarnSpinnerPlugin {
     /// # use bevy_yarnspinner::prelude::*;
     /// App::new().add_plugins((
     ///     DefaultPlugins,
-    ///     YarnSpinnerPlugin::with_projects([YarnProjectSource::file(
+    ///     YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
     ///         "dialogue/hello_world.yarnproject",
     ///     )]),
     /// ));

@@ -4,20 +4,7 @@ use std::iter;
 use std::path::PathBuf;
 use yarnspinner::core::Language;
 
-/// The localizations used by the [`YarnProject`]. Can be set with [`ManualYarnSpinnerPlugin::with_localizations`] or
-/// [`LoadYarnProjectEvent::with_localizations`](crate::deferred_loading::LoadYarnProjectEvent::with_localizations).
-///
-/// ## Example
-///
-/// ```rust
-/// use bevy::prelude::*;
-/// use bevy_yarnspinner::prelude::*;
-///
-/// let localizations = Localizations {
-///     base_localization: "en-US".into(),
-///     translations: vec!["de-CH".into(), "fr-FR".into()],
-/// };
-/// ```
+/// The localizations used by a [`YarnProject`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Localizations {
     /// The language the Yarn files themselves are written in.
@@ -57,13 +44,7 @@ impl Localizations {
     }
 }
 
-/// A supported localization inside [`Localizations`]. Created with [`Localization::with_language`].
-/// You can create this type from types that implement [`Into<Language>`], like this:
-/// ```rust
-/// # use bevy::prelude::*;
-/// # use bevy_yarnspinner::prelude::*;
-/// let localization: Localization = "de-CH".into();
-/// ```
+/// A supported localization inside [`Localizations`]. Read from the `.yarnproject` file.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Localization {

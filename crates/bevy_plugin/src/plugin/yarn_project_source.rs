@@ -45,6 +45,11 @@ impl From<Handle<YarnProject>> for YarnProjectSource {
 }
 
 impl YarnProjectSource {
+    // NOTE: functions in this impl block can't be const because AssetPath does
+    // not have const functions. So we have to define e.g.
+    // `fn hello_world() -> YarnProjectSource` instead of
+    // `const HELLO_WORLD_SRC: YarnProjectSource = YarnProjectSource::file("hello_world.yarnproject")`
+
     /// Convenience function to create a [`YarnProjectSource::File`] from a path.
     pub fn file(path: impl Into<AssetPath<'static>>) -> Self {
         Self::File(path.into())

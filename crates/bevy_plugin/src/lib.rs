@@ -27,12 +27,12 @@
 //! See the documentation for the [`events`] module for additional optional events that may be handled
 //!
 //! Note that while [`DialogueRunner`]s are setup in such a way that you can have multiple instances running in parallel (such as for split-screen co-op),
-//! a general-purpose dialogue view is not required to support this use-case, as every game that does this will have it's own way of wanting to deal with this.
+//! a general-purpose dialogue view is not required to support this use-case, as every game that does this will have its own way of wanting to deal with this.
 //! In particular, the [example dialogue view](https://crates.io/crates/bevy_yarnspinner_example_dialogue_view) only supports a single [`DialogueRunner`].
 //!
 //! ## Demo
 //!
-//! You can play a the [Yarn Spinner for Rust Demo](https://janhohenheim.itch.io/yarnspinner-rust-demo) in your browser to see the aforementioned example dialogue view in action.
+//! You can play the [Yarn Spinner for Rust Demo](https://janhohenheim.itch.io/yarnspinner-rust-demo) in your browser to see the aforementioned example dialogue view in action.
 //! Additionally, there are [many examples](https://github.com/YarnSpinnerTool/YarnSpinner-Rust/tree/main/examples/bevy_yarnspinner/src/bin) that you can check out.
 //!
 //! ## Example
@@ -42,7 +42,11 @@
 //! - Look up a project's handle in [`YarnProjects`].
 //! - Once [`DialogueRunners::is_ready`] returns `true`, spawn a [`DialogueRunner`] for it with [`DialogueRunners`].
 //!
-//! The following example is adapted from the [hello world example](https://github.com/YarnSpinnerTool/YarnSpinner-Rust/blob/main/examples/bevy_yarnspinner/src/bin/hello_world.rs).
+//! The following example is adapted from the [hello world
+//! example](https://github.com/YarnSpinnerTool/YarnSpinner-Rust/blob/main/examples/bevy_yarnspinner/src/bin/hello_world.rs).
+//! You can create a yarn project by using
+//! [ysc](https://github.com/YarnSpinnerTool/YarnSpinner-Console), the
+//! command-line YarnSpinner program.
 //!
 //! ```text
 //! # assets/dialogue/hello_world.yarn
@@ -62,11 +66,9 @@
 //! fn main() {
 //!     let mut app = App::new();
 //!     app.add_plugins((
-//!         // Yarn Spinner loads projects through the asset server, so it must come after `AssetPlugin`.
 //!         DefaultPlugins,
-//!         YarnSpinnerPlugin::with_projects([
-//!             YarnProjectSource::file("hello.yarnproject")
-//!             ]),
+//!         // Yarn Spinner loads projects through the asset server, so it must come after `AssetPlugin`.
+//!         YarnSpinnerPlugin::from_sources([ hello_world() ]),
 //!         // Initialize the bundled example UI. Requires the `bevy_yarnspinner_example_dialogue_view` crate.
 //!         // ExampleYarnSpinnerDialogueViewPlugin::new(),
 //!     ))
@@ -79,12 +81,19 @@
 //!     .run();
 //! }
 //!
+//! /// Returns a [`YarnProjectSource`]. This pattern is similar to defining a constant,
+//! /// e.g. `const HELLO_YARNPROJECT: YarnProjectSource`, but works around
+//! /// the inner `AssetPath`'s non-const constructors.
+//! fn hello_world() -> YarnProjectSource {
+//!     YarnProjectSource::file("hello.yarnproject")
+//! }
+//!
 //! fn setup_camera(mut commands: Commands) {
 //!     commands.spawn(Camera2d::default());
 //! }
 //!
 //! fn spawn_dialogue_runner(mut runners: DialogueRunners, projects: Res<YarnProjects>) -> Result {
-//!     let Some(project) = projects.handle(hello_world()) else {
+//!     let Some(project) = projects.get_handle(hello_world()) else {
 //!         return Ok(());
 //!     };
 //!     if runners.is_ready(project)? {

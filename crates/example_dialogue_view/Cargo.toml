@@ -31,3 +31,6 @@ features = [
     "bevy_ui_widgets",
     "ui_picking",
 ]
+
+[dev-dependencies]
+yarnspinner_build_scripts = {path = "../build_script", version = "0.1.0"}

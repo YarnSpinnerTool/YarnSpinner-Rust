@@ -32,6 +32,7 @@ pub trait AssetProvider: Debug + Send + Sync {
     /// # use bevy::prelude::*;
     /// # use bevy_yarnspinner::prelude::*;
     /// # use bevy_yarnspinner::UnderlyingYarnLine;
+    /// # use yarnspinner::core::Language;
     ///
     /// # #[derive(Debug)]
     /// # struct Foo;
@@ -82,6 +83,8 @@ pub trait AssetProvider: Debug + Send + Sync {
     /// # use bevy::prelude::*;
     /// # use bevy_yarnspinner::prelude::*;
     /// # use bevy_yarnspinner::UnderlyingYarnLine;
+    /// # use yarnspinner::core::Language;
+    /// #
     /// # #[derive(Debug)]
     /// # struct Foo;
     /// # impl AssetProvider for Foo {

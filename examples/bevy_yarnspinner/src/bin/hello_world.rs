@@ -4,7 +4,8 @@ use bevy_yarnspinner_example_dialogue_view::prelude::*;
 
 /// The project this example runs. Loading a specific `.yarnproject` file keeps us
 /// from loading every project in the assets folder. To load all projects under a
-/// folder instead, use `YarnProjectSource::folder("dialogue")`.
+/// folder instead, use `YarnProjectSource::folder("dialogue")`. Note that
+/// directory scanning does not work for wasm and android.
 fn hello_world() -> YarnProjectSource {
     YarnProjectSource::file("dialogue/hello_world.yarnproject")
 }
@@ -13,7 +14,7 @@ fn main() {
     let mut app = App::new();
     app.add_plugins((
         DefaultPlugins,
-        // Register the Yarn Spinner plugin and load our project on startup.
+        // Register the Yarn Spinner plugin by adding a set of source files.
         YarnSpinnerPlugin::from_sources([hello_world()]),
         // Initialize the bundled example UI
         ExampleYarnSpinnerDialogueViewPlugin::new(),

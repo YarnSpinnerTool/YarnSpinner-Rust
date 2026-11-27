@@ -23,6 +23,7 @@ First, let's add our dependencies:
 
 ```bash
 cargo add bevy bevy_yarnspinner bevy_yarnspinner_example_dialogue_view
+cargo add --build yarnspinner_build_scripts
 ```
 
 Now, the `main.rs`:
@@ -32,36 +33,64 @@ use bevy::prelude::*;
 use bevy_yarnspinner::prelude::*;
 use bevy_yarnspinner_example_dialogue_view::prelude::*;
 
+/// The project this example runs. Loading a specific `.yarnproject` file keeps us
+/// from loading every project in the assets folder. To load all projects under a
+/// folder instead, use `YarnProjectSource::folder("dialogue")`. Note that
+/// directory scanning does not work for wasm and android.
+fn hello_world() -> YarnProjectSource {
+    YarnProjectSource::file("dialogue/hello_world.yarnproject")
+}
+
 fn main() {
     let mut app = App::new();
     app.add_plugins((
         DefaultPlugins,
-        // Register the Yarn Spinner plugin using its default settings, which will look for Yarn files in the "dialogue" folder.
-        // If this app should support Wasm or Android, we cannot load files without specifying them, so use the following instead.
-        // YarnSpinnerPlugin::with_yarn_source(YarnFileSource::file("dialogue/hello_world.yarn")),
-        YarnSpinnerPlugin::new(),
+        // Register the Yarn Spinner plugin by adding a set of source files.
+        YarnSpinnerPlugin::from_sources([hello_world()]),
         // Initialize the bundled example UI
         ExampleYarnSpinnerDialogueViewPlugin::new(),
     ))
-        .add_systems(Startup, setup_camera)
-        .add_systems(
-            Update,
-            // Spawn the dialogue runner once the Yarn project has finished compiling
-            spawn_dialogue_runner.run_if(resource_added::<YarnProject>),
-        )
-        .run();
+    .add_systems(Startup, setup_camera)
+    // Spawn the dialogue runner once the project has loaded. The condition stops
+    // this from running again after the runner exists.
+    .add_systems(
+        Update,
+        spawn_dialogue_runner.run_if(not(any_with_component::<DialogueRunner>)),
+    )
+    .run();
 }
 
 fn setup_camera(mut commands: Commands) {
-    commands.spawn(Camera2d::default());
+    commands.spawn(Camera2d);
 }
 
-fn spawn_dialogue_runner(mut commands: Commands, project: Res<YarnProject>) {
-    // Create a dialogue runner from the project.
-    let mut dialogue_runner = project.create_dialogue_runner(&mut commands);
-    // Immediately start showing the dialogue to the player
-    dialogue_runner.start_node("HelloWorld");
-    commands.spawn(dialogue_runner);
+fn spawn_dialogue_runner(mut runners: DialogueRunners, projects: Res<YarnProjects>) -> Result {
+    // Look up the handle of the project we loaded in `main`.
+    let Some(project) = projects.get_handle(hello_world()) else {
+        return Ok(());
+    };
+    // Wait until the project has finished loading. Errors if it failed to load.
+    if runners.is_ready(project)? {
+        // Spawn a dialogue runner and immediately start showing the dialogue to the player.
+        runners.spawn_and_start(project, "HelloWorld")?;
+    }
+    Ok(())
+}
+```
+
+Then, an optional `build.rs` script to precompile our yarn sources before
+running. You _must_ precompile your sources unless you build with bevy's
+`file_watching` feature, which allows us to scan for files and run the
+YarnSpinner compiler, `ysc`, at runtime. `ysc` runtime compilation is
+not available on wasm or Android.
+
+```rust,no_run
+use yarnspinner_build_scripts::*;
+
+/// This scans for all .yarnproject files recurisvely,
+/// starting at `$CARGO_MANIFEST_DIR/assets`.
+pub fn main() {
+    precompile_yarn(Targets::AllYarnProjects, "assets");
 }
 ```
 

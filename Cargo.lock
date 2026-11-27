@@ -2056,6 +2056,7 @@ dependencies = [
  "bevy",
  "bevy_yarnspinner",
  "unicode-segmentation",
+ "yarnspinner_build_scripts",
 ]
 
 [[package]]
