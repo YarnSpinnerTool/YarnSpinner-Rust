@@ -15,5 +15,9 @@ mod std;
 #[cfg(feature = "std")]
 pub use std::*;
 
-/// The supported version of the `ysc`. See <https://github.com/YarnSpinnerTool/YarnSpinner-Console>
+/// The supported version of the Yarn Spinner compiler library used by
+/// [`ysc`](https://github.com/YarnSpinnerTool/YarnSpinner-Console). For
+/// internal development reasons, this is parsed from the `YarnSpinner.dll
+/// version` line printed by `ysc version` instead of the output of `ysc
+/// --version`.
 pub const SUPPORTED_YSC_VERSION: &str = "2.5.0";

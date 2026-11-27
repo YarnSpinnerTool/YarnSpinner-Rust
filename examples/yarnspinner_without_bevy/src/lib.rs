@@ -5,7 +5,7 @@
 //! The implementation is annotated with various comments explaining what each API does - start at
 //! TuiDialogueRunner::new, and follow along from there!
 //!
-//! The dialogue must be compiled with `ysc` first; see this crate's README.
+//! The dialogue is compiled with `ysc` by this crate's `build.rs`; see this crate's README.
 
 use std::borrow::Cow;
 use std::collections::HashMap;

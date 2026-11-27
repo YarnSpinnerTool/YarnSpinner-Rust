@@ -8,16 +8,16 @@ use thiserror::Error;
 
 use crate::prelude::*;
 
-/// A bundle of data for a yarn file as output from `ysc`. Useful for loading in
-/// precompiled assets.
+/// A bundle of data for a `.yarnproject` or `.yarn` file as output by `ysc compile`.
+/// Useful for loading in precompiled assets.
 #[cfg_attr(feature = "bevy", derive(Reflect))]
 #[derive(Debug, Clone, PartialEq)]
 pub struct CompiledProject {
-    /// The [`Program`] associated with a single yarn file.
+    /// The compiled [`Program`], covering every yarn file that was compiled together.
     pub program: YscProgram,
     /// Compiled [`YscLine`] data, as read from a `*-Lines.csv` file.
     pub lines: YscLines,
-    /// Compiled [`MetadataLine`]s for a yarn file.
+    /// Compiled [`MetadataLine`]s, as read from a `*-Metadata.csv` file.
     pub metadata: YscMetadata,
 }
 

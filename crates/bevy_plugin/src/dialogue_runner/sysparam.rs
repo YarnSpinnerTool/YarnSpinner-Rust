@@ -190,7 +190,9 @@ impl DialogueRunners<'_, '_> {
     }
 
     /// See [`DialogueRunner::continue_in_next_update`]. Prefer this method if
-    /// you do not want to panic when the runner is not running.
+    /// you do not want to panic when the runner is not running. It does not check
+    /// whether the runner is waiting for an option selection; see
+    /// [`DialogueRunner::is_waiting_for_option_selection`].
     pub fn continue_dialogue(&mut self, entity: Entity) -> Result<()> {
         let mut runner = self.runner_mut(entity)?;
         if !runner.is_running() {

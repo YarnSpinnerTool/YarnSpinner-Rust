@@ -15,8 +15,9 @@ pub(crate) fn strings_file_text_provider_plugin(_app: &mut App) {}
 /// The default [`TextProvider`] used by a [`DialogueRunner`] unless overridden with [`DialogueRunnerBuilder::with_text_provider`].
 /// If the [`DialogueRunner`]'s language is the base language, i.e. the one the Yarn files are written in,
 /// this will send the lines as they appear in the Yarn file. If [`DialogueRunner::set_language`] or [`DialogueRunner::set_text_language`] were used to
-/// set the language to a language supported by a translation in the [`Localizations`], this loads the strings file for that translation from the disk at the
-/// specified path. If this fails, the base language is used as a fallback.
+/// set the language to a language supported by a translation in the [`Localizations`], this loads the strings file for that translation through the
+/// [`AssetServer`] from the path set in the `.yarnproject`. Lines missing from the strings file fall back to the base language.
+/// Until the strings file has loaded, the dialogue does not advance, so if it never loads, the dialogue waits indefinitely.
 #[derive(Debug, Clone)]
 pub struct StringsFileTextProvider {
     asset_server: SkipDebug<AssetServer>,

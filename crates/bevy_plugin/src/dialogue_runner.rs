@@ -133,7 +133,8 @@ impl DialogueRunner {
 
     /// Returns whether the dialogue runner is currently waiting for the user to select an option.
     /// If this is true, [`DialogueRunner::select_option`] must be called before the dialogue can continue.
-    /// Calling [`DialogueRunner::continue_in_next_update`] will panic in this case.
+    /// Calling [`DialogueRunner::continue_in_next_update`] in this case does not panic right away, but makes the
+    /// next update of the dialogue runner fail with an error, which panics under Bevy's default error handler.
     #[must_use]
     pub fn is_waiting_for_option_selection(&self) -> bool {
         self.inner().0.is_waiting_for_option_selection()
@@ -220,13 +221,13 @@ impl DialogueRunner {
         self.inner().0.current_node()
     }
 
-    /// Returns a shallow clone of the registered [`VariableStorage`]. The storage used can be overridden by calling [`DialogueRunnerBuilder::with_variable_storage`].
+    /// Returns the registered [`VariableStorage`]. The storage used can be overridden by calling [`DialogueRunnerBuilder::with_variable_storage`].
     #[must_use]
     pub fn variable_storage(&self) -> &dyn VariableStorage {
         self.inner().0.variable_storage()
     }
 
-    /// Returns a shallow mutable clone of the registered [`VariableStorage`]. The storage used can be overridden by calling [`DialogueRunnerBuilder::with_variable_storage`].
+    /// Mutably returns the registered [`VariableStorage`]. The storage used can be overridden by calling [`DialogueRunnerBuilder::with_variable_storage`].
     #[must_use]
     pub fn variable_storage_mut(&mut self) -> &mut dyn VariableStorage {
         self.inner_mut().0.variable_storage_mut()

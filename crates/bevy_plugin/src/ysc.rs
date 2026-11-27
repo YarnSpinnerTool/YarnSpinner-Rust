@@ -8,14 +8,16 @@ use std::{
 use bevy::prelude::*;
 
 /// Parameters passed to `ysc`.
-/// Insert this resource before the project loads to override the defaults.
+/// To override the defaults, insert this resource *before* adding the
+/// [`YarnSpinnerPlugin`](crate::prelude::YarnSpinnerPlugin): the project loader
+/// copies the settings when the plugin is added, so later changes have no effect.
 /// Includes helper functions for running (synchronous) calls to ysc. To run
 /// these async, use an [`IoTaskPool`](bevy::tasks::IoTaskPool)
 #[derive(Debug, Clone, PartialEq, Eq, Resource, Reflect)]
 #[reflect(Debug, Resource, Default, PartialEq)]
 pub struct YscSettings {
-    /// The `ysc` executable. Only used when hot reloading is on, and never on
-    /// wasm or android. If `None`, uses the `YSC` environment variable, falling
+    /// The `ysc` executable. Only used when asset hot reloading is on, and never on
+    /// wasm or android. Defaults to the `YSC` environment variable, falling
     /// back to `ysc` on the `PATH`.
     pub ysc_path: PathBuf,
 }

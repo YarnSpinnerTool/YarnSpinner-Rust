@@ -105,9 +105,9 @@ pub enum Targets {
     SpecificFiles(Vec<PathBuf>),
 }
 impl Targets {
-    /// Creates a [`Targets::SpecificFiles`] based on the paths passed. This is
-    /// relative to the asset root. For recursive search, see the other
-    /// variants.
+    /// Creates a [`Targets::SpecificFiles`] based on the paths passed. These are
+    /// relative to the `root` passed to [`precompile_yarn`]. For recursive search,
+    /// see the other variants.
     pub fn new<P: AsRef<Path>>(files: impl IntoIterator<Item = P>) -> Self {
         Self::SpecificFiles(
             files
@@ -217,7 +217,6 @@ fn recursive_scan(targets: Targets, root: PathBuf) {
         Targets::AllYarnFiles | Targets::AllYarnProjectsAndFiles
     ) {
         // precompile any discovered .yarn files EXCLUDING those already compiled in the yarn projects
-        // This corresponds to manual mode
         scan_recursive(&root, ScanTarget::YarnFile, &mut compiled, false);
     }
 }

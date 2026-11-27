@@ -50,10 +50,14 @@ impl Localizations {
 pub struct Localization {
     /// The language of this localization.
     pub language: Language,
-    /// The path to the strings file for this localization inside the `assets` folder.
-    /// Defaults to `dialogue/{language}.strings.csv`. So, for the language "de-CH", you'd end up with "assets/dialogue/de-CH.strings.csv".
+    /// The asset path of the strings file for this localization, taken from the `strings` entry of
+    /// the `.yarnproject`'s `localisation` section and resolved relative to the `.yarnproject` file.
+    /// There is no default. Always [`None`] for the base localization, whose lines come from the
+    /// compiled project. Switching the [`StringsFileTextProvider`](crate::default_impl::StringsFileTextProvider)
+    /// to a translation without one panics.
     pub strings_file: Option<PathBuf>,
-    /// The path to the subdirectory containing the assets for this localization inside the `assets` folder.
-    /// Defaults to `dialogue/{language}/`.  So, for the language "de-CH", you'd end up with "assets/dialogue/de-CH/".
+    /// The asset path of the folder containing the line assets for this localization, taken from the
+    /// `assets` entry of the `.yarnproject`'s `localisation` section and resolved relative to the
+    /// `.yarnproject` file. There is no default. If [`None`], asset providers find no assets for this language.
     pub assets_sub_folder: Option<PathBuf>,
 }

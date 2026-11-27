@@ -16,8 +16,10 @@ pub(crate) fn file_extension_asset_provider_plugin(_app: &mut App) {}
 /// asked to look up the asset for a line with the ID "123", it will look for a file named
 /// "123.png" in the line asset subdirectory specified by the [`Localization`] corresponding to the language set by [`DialogueRunner::set_asset_language`].
 ///
-/// By default, the line asset subdirectory will be `"dialogue/<language>"`. So for the language "en-US" and the line ID "123", the provider will
-/// specifically look for "assets/dialogue/en-US/123.png" when calling [`FileExtensionAssetProvider::get_assets`].
+/// The line asset subdirectory is the `assets` entry for that language in the `.yarnproject`'s `localisation` section,
+/// resolved relative to the `.yarnproject` file. There is no default: a language without an `assets` entry has no line assets.
+/// So for `assets/dialogue/hello.yarnproject` with `"localisation": { "en-US": { "assets": "en-US" } }` and the line ID "123",
+/// the provider will look for "assets/dialogue/en-US/123.png" when calling [`FileExtensionAssetProvider::get_assets`].
 /// Because this requires knowledge of the current language, this provider will only fetch assets if the [`YarnProject`]
 /// has [`Localizations`], which are read from the `localisation` section of its `.yarnproject` file.
 ///

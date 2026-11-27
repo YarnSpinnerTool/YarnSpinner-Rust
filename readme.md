@@ -78,11 +78,16 @@ fn spawn_dialogue_runner(mut runners: DialogueRunners, projects: Res<YarnProject
 }
 ```
 
-Then, an optional `build.rs` script to precompile our yarn sources before
-running. You _must_ precompile your sources unless you build with bevy's
-`file_watching` feature, which allows us to scan for files and run the
-YarnSpinner compiler, `ysc`, at runtime. `ysc` runtime compilation is
-not available on wasm or Android.
+Then, a `build.rs` script to precompile our yarn sources before running. The script below will execute `ysc`, the YarnSpinner compiler, for every `.yarnproject` file found in the `assets` directory (relative to the project root). `bevy_yarnspinner` loads the files `ysc`
+produces, so they must exist before the app starts.
+
+You can skip this script if you compile the sources yourself, or if you enable
+Bevy's `file_watcher` feature, but it's generally safer to have it. Enabling
+`file_watcher` will allow the app to run `ysc` itself whenever a project is
+loaded or changed. Runtime compilation is not available on Wasm or Android.
+
+Either way, `ysc` must be installed and available on `$PATH` at the supported version (see
+`bevy_yarnspinner::SUPPORTED_YSC_VERSION`). 
 
 ```rust,no_run
 use yarnspinner_build_scripts::*;
@@ -91,6 +96,20 @@ use yarnspinner_build_scripts::*;
 /// starting at `$CARGO_MANIFEST_DIR/assets`.
 pub fn main() {
     precompile_yarn(Targets::AllYarnProjects, "assets");
+}
+```
+
+The project file, `assets/dialogue/hello_world.yarnproject`, lists the Yarn
+files that make up the project. You can generate one with `ysc create-proj`:
+
+```json
+{
+  "projectFileVersion": 2,
+  "sourceFiles": ["hello_world.yarn"],
+  "excludeFiles": [],
+  "localisation": {},
+  "baseLanguage": "en",
+  "compilerOptions": {}
 }
 ```
 
@@ -168,8 +187,10 @@ You will need to have the correct version of `ysc` installed in your path. We
 have included the YarnSpinner-Console repo as a submodule and have a script at
 `./scripts/install-ysc.sh` to make this as easy as possible. We recommend using
 [direnv](https://direnv.net/) to automatically add the compiled `ysc` to your
-path. See the version table below to check if you have the right `ysc` already
-installed.
+path. In most cases, checking `ysc --version` will suffice, but because we
+sometimes work with in-development builds the --version flag will output an
+inaccurate version number. For this reason we compare its `YarnSpinner.dll` version with
+the "Yarn Spinner" column of the version table below. 
 
 Set up:
 
@@ -177,7 +198,7 @@ Set up:
 git clone --recursive https://github.com/YarnSpinnerTool/YarnSpinner-Rust
 cd YarnSpinner-Rust
 ./scripts/install-ysc.sh
-./tools/ysc --version
+./tools/ysc version
 ```
 
 ## Version Table

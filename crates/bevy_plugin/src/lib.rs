@@ -44,7 +44,8 @@
 //!
 //! The following example is adapted from the [hello world
 //! example](https://github.com/YarnSpinnerTool/YarnSpinner-Rust/blob/main/examples/bevy_yarnspinner/src/bin/hello_world.rs).
-//! You can create a yarn project by using
+//! It needs a Yarn file and a `.yarnproject` file that includes it. You can
+//! create the project file with `ysc create-proj`, using
 //! [ysc](https://github.com/YarnSpinnerTool/YarnSpinner-Console), the
 //! command-line YarnSpinner program.
 //!
@@ -55,6 +56,25 @@
 //! Hello world!
 //! ===
 //! ```
+//!
+//! `assets/dialogue/hello_world.yarnproject`
+//! ```json
+//! {
+//!   "projectFileVersion": 2,
+//!   "sourceFiles": ["hello_world.yarn"],
+//!   "excludeFiles": [],
+//!   "localisation": {},
+//!   "baseLanguage": "en",
+//!   "compilerOptions": {}
+//! }
+//! ```
+//!
+//! The plugin loads the files `ysc` compiles from the project, so compile it
+//! ahead of time with a `build.rs` script that calls
+//! `yarnspinner_build_scripts::precompile_yarn`. Alternatively, enable Bevy's
+//! `file_watcher` feature, which makes the plugin run `ysc` itself when the
+//! project loads or changes. `ysc` compilation does not work on wasm or
+//! android.
 //!
 //! ```no_run
 //! // src/main.rs
@@ -85,7 +105,7 @@
 //! /// e.g. `const HELLO_YARNPROJECT: YarnProjectSource`, but works around
 //! /// the inner `AssetPath`'s non-const constructors.
 //! fn hello_world() -> YarnProjectSource {
-//!     YarnProjectSource::file("hello.yarnproject")
+//!     YarnProjectSource::file("dialogue/hello_world.yarnproject")
 //! }
 //!
 //! fn setup_camera(mut commands: Commands) {
