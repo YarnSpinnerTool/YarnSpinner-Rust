@@ -100,7 +100,6 @@ impl DialogueRunners<'_, '_> {
     }
 
     /// Builds a runner with default settings, without spawning it.
-    /// Replaces `YarnProject::create_dialogue_runner`.
     pub fn create(&mut self, project: &Handle<YarnProject>) -> Option<DialogueRunner> {
         self.builder(project).map(DialogueRunnerBuilder::build)
     }

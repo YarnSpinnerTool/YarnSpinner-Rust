@@ -2,7 +2,7 @@ use crate::prelude::*;
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
-/// Failed to read the output of `ysc compile`. See [`CompiledFile::read`].
+/// Failed to read the output of `ysc compile`. See [`CompiledProject::read`].
 #[derive(Debug, Error)]
 pub enum ReadCompiledError {
     /// A file couldn't be read.

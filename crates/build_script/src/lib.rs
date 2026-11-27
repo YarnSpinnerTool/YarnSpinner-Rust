@@ -121,7 +121,7 @@ impl Targets {
 /// This function is intended to be used in `build.rs` scripts in order to
 /// precompile all relevant yarn files. In bevy, for example, this allows users
 /// to build their projects without asset hot reloading enabled. The mode used
-/// corresponds to the [`Extensions`] variable: see its docs for more details.
+/// corresponds to the `targets` parameter: see [`Targets`] for more details.
 /// The root path is relative to the `CARGO_MANIFEST_DIR`. To get e.g.
 /// `assets/dialogue` simply pass "assets/dialogue".
 ///

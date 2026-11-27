@@ -41,7 +41,7 @@ pub struct Project {
     /// Gets the path that the [`Project`]` was loaded from.
     ///
     /// This value is not stored when the file is saved, but is instead
-    /// determined when the file is loaded by [`self::load_from_file()`]
+    /// determined when the file is loaded by [`Project::load_from_file`]
     #[cfg_attr(feature = "serde", serde(skip))]
     pub path: Option<PathBuf>,
 

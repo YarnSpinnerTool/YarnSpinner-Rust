@@ -1,7 +1,7 @@
 //! Sources to load [`YarnProject`]s from, and the [`YarnProjects`] resource
 //! mapping each requested source to the projects it resolved to.
 //!
-//! Sources passed to [`YarnSpinnerPlugin::with_projects`](crate::prelude::YarnSpinnerPlugin::with_projects)
+//! Sources passed to [`YarnSpinnerPlugin::from_sources`](crate::prelude::YarnSpinnerPlugin::from_sources)
 //! are loaded into [`YarnProjects`] on startup.
 
 use crate::prelude::*;
@@ -141,7 +141,7 @@ impl YarnProjects {
     }
 
     /// Shortcut for the handle of a file or handle source, e.g.
-    /// `projects.handle(YarnProjectSource::file("dialogue/hello_world.yarnproject"))`.
+    /// `projects.get_handle(YarnProjectSource::file("dialogue/hello_world.yarnproject"))`.
     /// `None` unless the source resolved to exactly one project.
     pub fn get_handle(&self, source: impl Into<YarnProjectSource>) -> Option<&Handle<YarnProject>> {
         match self.handles(source)? {

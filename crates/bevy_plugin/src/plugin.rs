@@ -11,7 +11,7 @@ use std::path::PathBuf;
 /// The plugin that provides all Yarn Spinner functionality.
 ///
 /// Projects are loaded as [`YarnProject`] assets. Either pass their sources to
-/// [`YarnSpinnerPlugin::with_projects`] to load them on startup, or load them
+/// [`YarnSpinnerPlugin::from_sources`] to load them on startup, or load them
 /// later through the [`YarnProjects`] resource. Then create runners for them with
 /// [`DialogueRunners`].
 ///

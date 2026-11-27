@@ -485,7 +485,7 @@ impl Dialogue {
 
     /// Signals to the [`Dialogue`] that the user has selected a specified [`DialogueOption`].
     ///
-    /// This makes dialogue replay more robust than [`self.set_selected_option`] when adding new options.
+    /// This makes dialogue replay more robust than [`Dialogue::set_selected_option`] when adding new options.
     ///
     /// The ID number that should be passed as the parameter to this method should be the id
     /// of the [`line`] field in the [`DialogueOption`] that represents the user's selection.
