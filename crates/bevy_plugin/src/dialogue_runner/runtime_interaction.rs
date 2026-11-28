@@ -108,11 +108,15 @@ fn continue_runtime(
         );
     }
 
+    let mut first_error = None;
     for (dialogue, _, unsent_events, events) in dialogues.values_mut() {
         let new_events = if let Some(unsent_events) = unsent_events.take() {
             unsent_events
         } else {
-            dialogue.continue_with_world(world)?
+            dialogue.continue_with_world(world).unwrap_or_else(|error| {
+                first_error.get_or_insert(error);
+                Vec::new()
+            })
         };
         events.replace(new_events);
     }
@@ -168,7 +172,7 @@ fn continue_runtime(
                             command,
                             entity: source,
                         });
-                        dialogue_runner.continue_in_next_update();
+                        dialogue_runner.continue_in_next_update().unwrap();
                     }
                     DialogueEvent::NodeComplete(node_name) => {
                         commands.trigger(NodeCompleted {
@@ -199,6 +203,9 @@ fn continue_runtime(
         }
     }
     system_state.apply(world);
+    if let Some(error) = first_error {
+        return Err(error.into());
+    }
     Ok(())
 }
 

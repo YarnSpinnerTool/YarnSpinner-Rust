@@ -14,12 +14,12 @@ fn basic_functions() -> Result<()> {
         PresentLine with |event| event.line.text == "Data = Initial",
     ]);
 
-    app.dialogue_runner_mut().continue_in_next_update();
+    app.dialogue_runner_mut().continue_in_next_update().unwrap();
     assert_events!(app contains [
         PresentLine with |event| event.line.text == "New Data = After Swap",
     ]);
 
-    app.dialogue_runner_mut().continue_in_next_update();
+    app.dialogue_runner_mut().continue_in_next_update().unwrap();
     assert_events!(app contains [
         PresentLine with |event| event.line.text == "Picky, picky: true",
     ]);

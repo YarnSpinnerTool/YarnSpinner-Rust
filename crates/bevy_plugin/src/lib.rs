@@ -186,7 +186,6 @@ pub mod prelude {
         },
         ysc::YscSettings,
     };
-    pub(crate) use anyhow::Error;
     pub(crate) use serde::{Deserialize, Serialize};
     pub use yarnspinner::core::{
         CURRENT_PROJECT_FILE_VERSION, CompiledProject, MetadataLine, Project,

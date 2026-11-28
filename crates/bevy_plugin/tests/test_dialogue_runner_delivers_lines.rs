@@ -7,10 +7,13 @@ use yarnspinner::core::Language;
 mod utils;
 
 #[test]
-#[should_panic]
-fn panics_on_continue_without_start() {
+fn fails_on_continue_without_start() {
     let mut app = App::new();
-    setup_dialogue_runner_without_localizations(&mut app).continue_in_next_update();
+    assert!(
+        setup_dialogue_runner_without_localizations(&mut app)
+            .continue_in_next_update()
+            .is_err()
+    );
 }
 
 #[test]
@@ -90,13 +93,15 @@ fn stop_resets_dialogue() -> Result<()> {
 }
 
 #[test]
-#[should_panic]
-fn panics_on_continue_after_stop() {
+fn fails_on_continue_after_stop() {
     let mut app = App::new();
-    setup_dialogue_runner_without_localizations(&mut app)
-        .start_node("Start")
-        .stop()
-        .continue_in_next_update();
+    assert!(
+        setup_dialogue_runner_without_localizations(&mut app)
+            .start_node("Start")
+            .stop()
+            .continue_in_next_update()
+            .is_err()
+    )
 }
 
 #[test]
@@ -105,7 +110,7 @@ fn presents_all_lines() -> Result<()> {
     setup_dialogue_runner_without_localizations(&mut app).start_node("Start");
     for i in 1..=12 {
         println!("Line {i}");
-        app.dialogue_runner_mut().continue_in_next_update();
+        app.dialogue_runner_mut().continue_in_next_update().unwrap();
         assert_events!(app contains [
             PresentLine,
             NodeCompleted (n = 0),
@@ -114,7 +119,7 @@ fn presents_all_lines() -> Result<()> {
     }
     println!("End of lines");
 
-    app.dialogue_runner_mut().continue_in_next_update();
+    app.dialogue_runner_mut().continue_in_next_update().unwrap();
     assert_events!(app contains [
         NodeCompleted,
         DialogueCompleted,
@@ -125,14 +130,13 @@ fn presents_all_lines() -> Result<()> {
 }
 
 #[test]
-#[should_panic]
-fn panics_on_continue_after_all_lines() {
+fn fails_on_continue_after_all_lines() {
     let mut app = App::new();
     setup_dialogue_runner_without_localizations(&mut app).start_node("Start");
     while app.dialogue_runner().is_running() {
         app.continue_dialogue_and_update();
     }
-    app.dialogue_runner_mut().continue_in_next_update();
+    assert!(app.dialogue_runner_mut().continue_in_next_update().is_err());
 }
 
 #[test]

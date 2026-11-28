@@ -95,7 +95,7 @@ fn continue_dialogue(
     if (explicit_continue || typewriter.last_before_options) && option_selection.is_none() {
         for mut dialogue_runner in dialogue_runners.iter_mut() {
             if !dialogue_runner.is_waiting_for_option_selection() && dialogue_runner.is_running() {
-                dialogue_runner.continue_in_next_update();
+                dialogue_runner.continue_in_next_update().unwrap();
                 **root_visibility = Visibility::Hidden;
                 **continue_visibility = Visibility::Hidden;
             }

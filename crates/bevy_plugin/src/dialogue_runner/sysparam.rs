@@ -19,16 +19,23 @@ pub enum DialogueRunnersError {
         id: AssetId<YarnProject>,
         error: Arc<AssetLoadError>,
     },
-    #[error("the DialogueRunner on entity {0} is not running")]
-    NotRunning(Entity),
+    #[error("the DialogueRunner is not running{}", if let Self::NotRunning(Some(entity)) = self {format!("On entity {entity:?}")} else {"".to_string()})]
+    NotRunning(Option<Entity>),
+    #[error("the DialogueRunner is waiting for an option selection{}", if let Self::WaitingForOptionSelection(Some(entity)) = self {format!("On entity {entity:?}")} else {"".to_string()})]
+    WaitingForOptionSelection(Option<Entity>),
     #[error("language {language} is not supported by the runner on entity {entity}")]
     UnsupportedLanguage { entity: Entity, language: Language },
     #[error(transparent)]
-    Runtime(#[from] anyhow::Error),
+    Runtime(#[from] yarnspinner::runtime::DialogueError),
+    #[error(transparent)]
+    VariableStorage(#[from] VariableStorageError),
 }
 
 /// Result alias for [`DialogueRunners`] operations.
-pub type Result<T, E = DialogueRunnersError> = std::result::Result<T, E>;
+pub type DialogueRunnersResult<T, E = DialogueRunnersError> = std::result::Result<T, E>;
+
+// local override
+type Result<T> = DialogueRunnersResult<T>;
 
 /// A convenient API to create, query, and control [`DialogueRunner`]s.
 ///
@@ -189,16 +196,16 @@ impl DialogueRunners<'_, '_> {
         Ok(())
     }
 
-    /// See [`DialogueRunner::continue_in_next_update`]. Prefer this method if
-    /// you do not want to panic when the runner is not running. It does not check
-    /// whether the runner is waiting for an option selection; see
-    /// [`DialogueRunner::is_waiting_for_option_selection`].
+    /// See [DialogueRunner::continue_in_next_update]
     pub fn continue_dialogue(&mut self, entity: Entity) -> Result<()> {
         let mut runner = self.runner_mut(entity)?;
-        if !runner.is_running() {
-            return Err(DialogueRunnersError::NotRunning(entity));
-        }
-        runner.continue_in_next_update();
+        runner.continue_in_next_update().map_err(|e| match e {
+            DialogueRunnersError::NotRunning(_) => DialogueRunnersError::NotRunning(Some(entity)),
+            DialogueRunnersError::WaitingForOptionSelection(_) => {
+                DialogueRunnersError::WaitingForOptionSelection(Some(entity))
+            }
+            _ => unreachable!(),
+        })?;
         Ok(())
     }
 
@@ -239,11 +246,10 @@ impl DialogueRunners<'_, '_> {
 
     /// Reads a variable from a runner's storage. `name` includes the `$`.
     pub fn variable(&self, entity: Entity, name: &str) -> Result<YarnValue> {
-        Ok(self
-            .runner(entity)?
+        self.runner(entity)?
             .variable_storage()
             .get(name)
-            .map_err(anyhow::Error::from)?)
+            .map_err(DialogueRunnersError::VariableStorage)
     }
 
     /// Writes a variable into a runner's storage. `name` includes the `$`.
@@ -256,7 +262,7 @@ impl DialogueRunners<'_, '_> {
         self.runner_mut(entity)?
             .variable_storage_mut()
             .set(name.into(), value.into())
-            .map_err(anyhow::Error::from)?;
+            .map_err(DialogueRunnersError::VariableStorage)?;
         Ok(())
     }
 
