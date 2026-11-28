@@ -10,9 +10,17 @@ use thiserror::Error;
 pub use yarnspinner_core::prelude::SUPPORTED_YSC_VERSION;
 use yarnspinner_core::prelude::*;
 
+/// The `ysc` executable: the `YSC` environment variable if set, otherwise `ysc` on the `PATH`.
+/// Matches the default of `YscSettings::ysc_path` in `bevy_yarnspinner`.
+pub fn ysc_path() -> PathBuf {
+    std::env::var_os("YSC")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("ysc"))
+}
+
 /// Run `ysc compile $PATH -o $ROOT`
 pub fn compile(path: &str, root: &str) -> std::io::Result<ExitStatus> {
-    Command::new("ysc")
+    Command::new(ysc_path())
         .args(["compile", path, "-o", root])
         .spawn()?
         .wait()
@@ -148,6 +156,7 @@ impl Targets {
 /// # clean("assets/dialogue");
 /// ```
 pub fn precompile_yarn(targets: Targets, root: impl AsRef<Path>) {
+    println!("cargo::rerun-if-env-changed=YSC");
     check_ysc().unwrap();
     let root = Path::new(&var("CARGO_MANIFEST_DIR").expect("set by compiler")).join(root);
     match targets {
@@ -162,7 +171,7 @@ const YSC_INSTALL_HELP: &str = "Download ysc from github here
 
 #[derive(Error, Debug)]
 pub enum YscError {
-    #[error("ysc must be on $PATH\n{0}\n{YSC_INSTALL_HELP}")]
+    #[error("ysc must be on $PATH, or $YSC must point to it\n{0}\n{YSC_INSTALL_HELP}")]
     ENOENT(io::Error),
     #[error("ysc failed.\n{0:?}")]
     Failed(ExitStatus),
@@ -175,7 +184,7 @@ pub enum YscError {
 /// Checks that the ysc version matches the version supported by this tool by
 /// calling `ysc version` and matching the YarnSpinner.dll version.
 pub fn check_ysc() -> Result<(), YscError> {
-    let output = Command::new("ysc")
+    let output = Command::new(ysc_path())
         .args(["version"])
         .stdout(Stdio::piped())
         .output()
