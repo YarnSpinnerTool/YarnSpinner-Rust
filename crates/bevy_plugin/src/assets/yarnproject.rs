@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 
-use crate::{plugin::AssetRoot, prelude::*};
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+use crate::plugin::AssetRoot;
+use crate::prelude::*;
 use anyhow::ensure;
 use bevy::{
     asset::{
@@ -123,6 +125,8 @@ impl YarnProject {
 #[derive(TypePath)]
 pub(crate) struct YarnProjectFileLoader {
     asset_server: AssetServer,
+    /// Filesystem folder of the default asset source; `ysc` needs real paths.
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     asset_root: PathBuf,
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     ysc_settings: YscSettings,
@@ -131,6 +135,7 @@ impl FromWorld for YarnProjectFileLoader {
     fn from_world(world: &mut World) -> Self {
         Self {
             asset_server: world.get_asset_server().clone(),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             asset_root: world.get_resource::<AssetRoot>().unwrap().0.clone(),
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             ysc_settings: world.get_resource::<YscSettings>().unwrap().clone(),
@@ -157,17 +162,23 @@ impl AssetLoader for YarnProjectFileLoader {
             CURRENT_PROJECT_FILE_VERSION
         );
 
-        let parent_folder = load_context.path().parent().unwrap();
         let asset_path = load_context.path().clone();
         let source = self
             .asset_server
             .get_source(asset_path.source().clone_owned())?;
 
-        // all ysc calls go here
+        // all ysc calls go here. only accepts the default asset source.
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
-        if self.asset_server.watching_for_changes() {
+        if self.asset_server.watching_for_changes()
+            && !matches!(asset_path.source(), bevy::asset::io::AssetSourceId::Default)
+        {
+            warn!(
+                "Not recompiling {asset_path}: hot recompilation with ysc only supports the default asset source. Using its precompiled output instead."
+            );
+        } else if self.asset_server.watching_for_changes() {
             // mark the assets as dependencies without loading them as full assets.
             // we dont need the full file because we only read output from the compiled data.
+            let parent_folder = asset_path.parent().unwrap();
             let path = self.asset_root.join(load_context.path().path());
             let sources = self.ysc_settings.list_sources(&path)?;
             for filepath in sources {

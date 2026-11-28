@@ -1,3 +1,4 @@
+use bevy::asset::io::AssetSourceBuilder;
 use bevy::prelude::*;
 use bevy_yarnspinner::prelude::*;
 use std::fs;
@@ -135,4 +136,37 @@ fn recompiles_project_when_a_source_changes() {
             },
         );
     assert!(app.run().is_success());
+}
+
+#[test]
+fn watching_uses_precompiled_output_for_non_default_sources() {
+    let default_dir = tempdir().unwrap();
+    let custom_dir = tempdir().unwrap();
+    copy_fixture(custom_dir.path());
+
+    let mut app = App::new();
+    // Asset sources must be registered before the `AssetPlugin`.
+    app.register_asset_source(
+        "custom",
+        AssetSourceBuilder::platform_default(custom_dir.path().to_str().unwrap(), None),
+    );
+    app.setup_default_plugins_for_path_with_watching(default_dir.path(), true)
+        // Fails the load if the loader tries to run ysc for this source.
+        .insert_resource(YscSettings {
+            ysc_path: "/definitely/not/ysc".into(),
+        })
+        .add_plugins(YarnSpinnerPlugin::from_sources([YarnProjectSource::file(
+            "custom://ysc/project.yarnproject",
+        )]));
+
+    let project = app.load_project();
+    assert_eq!(
+        owned_texts(project),
+        [
+            "Go to the shop",
+            "Leave",
+            "Narrator: Welcome.",
+            "Shopkeeper: What'll it be?"
+        ]
+    );
 }

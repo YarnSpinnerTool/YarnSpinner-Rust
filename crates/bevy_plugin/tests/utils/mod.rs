@@ -183,9 +183,7 @@ impl AppExt for App {
 
     fn continue_dialogue_and_update_n_times(&mut self, n: usize) -> &mut App {
         for _ in 0..n {
-            self.dialogue_runner_mut()
-                .request_continue()
-                .unwrap();
+            self.dialogue_runner_mut().request_continue().unwrap();
             self.update();
         }
         self

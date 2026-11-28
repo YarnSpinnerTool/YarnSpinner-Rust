@@ -3,9 +3,10 @@ mod yarn_project_source;
 pub use yarn_project_source::{YarnProjectSource, YarnProjects, YarnSourceStatus};
 
 use crate::prelude::*;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 use bevy::asset::io::file::FileAssetReader;
 use bevy::prelude::*;
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 use std::path::PathBuf;
 
 /// The plugin that provides all Yarn Spinner functionality.
@@ -104,19 +105,21 @@ impl YarnApp for App {
     fn register_asset_root(&mut self) -> &mut Self {
         let asset_plugins: Vec<&AssetPlugin> = self.get_added_plugins();
         let asset_plugin = asset_plugins.into_iter().next().expect("Yarn Spinner requires access to the Bevy asset plugin. Please add `YarnSpinnerPlugin` after `AssetPlugin`, which is commonly added as part of the `DefaultPlugins`");
-        let path_str = asset_plugin.file_path.clone();
 
-        #[cfg(not(target_arch = "wasm32"))]
-        let path = {
-            let path = FileAssetReader::get_base_path().join(path_str);
-            std::path::absolute(&path).unwrap_or(path)
-        };
-        #[cfg(target_arch = "wasm32")]
-        let path = PathBuf::from(path_str);
-
-        self.insert_resource(AssetRoot(path))
+        #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+        {
+            let path = FileAssetReader::get_base_path().join(&asset_plugin.file_path);
+            let path = std::path::absolute(&path).unwrap_or(path);
+            self.insert_resource(AssetRoot(path));
+        }
+        #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+        let _ = asset_plugin;
+        self
     }
 }
 
+/// Filesystem folder of the default asset source. Only `ysc` needs it, so it
+/// does not exist on Wasm and Android.
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Resource)]
 pub(crate) struct AssetRoot(pub(crate) PathBuf);
