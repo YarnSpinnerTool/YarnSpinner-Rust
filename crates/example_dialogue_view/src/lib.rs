@@ -29,7 +29,7 @@
 //! ## Inputs
 //!
 //! - Advance the dialogue: press the space bar, enter key, left click or tap the screen after the text is done typing.
-//! - Type out the text faster: Same as above, but hold press before the text is done typing.
+//! - Type out the text faster: Same as above, but press before the text is done typing.
 //! - Select an option: press the number key corresponding to the option you want to select or click/tap the option.
 //!
 //! ## Limitations
@@ -46,7 +46,7 @@ pub use setup::UiRootNode;
 pub use updating::SpeakerChangeEvent;
 
 pub mod prelude {
-    //! Everything you need to get starting using this example Yarn Spinner dialogue view.
+    //! Everything you need to get started using this example Yarn Spinner dialogue view.
     pub use crate::{
         ExampleYarnSpinnerDialogueViewPlugin, ExampleYarnSpinnerDialogueViewSystemSet,
         SpeakerChangeEvent,

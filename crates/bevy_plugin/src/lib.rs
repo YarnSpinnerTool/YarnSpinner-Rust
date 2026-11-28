@@ -26,7 +26,7 @@
 //!
 //! See the documentation for the [`events`] module for additional optional events that may be handled
 //!
-//! Note that while [`DialogueRunner`]s are setup in such a way that you can have multiple instances running in parallel (such as for split-screen co-op),
+//! Note that while [`DialogueRunner`]s are set up in such a way that you can have multiple instances running in parallel (such as for split-screen co-op),
 //! a general-purpose dialogue view is not required to support this use-case, as every game that does this will have its own way of wanting to deal with this.
 //! In particular, the [example dialogue view](https://crates.io/crates/bevy_yarnspinner_example_dialogue_view) only supports a single [`DialogueRunner`].
 //!
@@ -165,7 +165,7 @@ pub mod events {
 }
 
 pub mod prelude {
-    //! Everything you need to get starting using Yarn Spinner.
+    //! Everything you need to get started using Yarn Spinner.
 
     #[cfg(feature = "audio_assets")]
     pub use crate::default_impl::AudioAssetProvider;

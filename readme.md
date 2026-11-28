@@ -13,7 +13,7 @@ the [live demo](https://janhohenheim.itch.io/yarnspinner-rust-demo), which was w
 This project offers first class support for Bevy and assumes you are using it. If you are not, check out
 the [relevant section of the book](https://yarnspinnertool.github.io/YarnSpinner-Rust/working_without_bevy)
 
-[![Yarn Spinner for Rust Demo](https://img.itch.zone/aW1hZ2UvMjExMjc5NC8xMjQ0MjEwNy5wbmc=/original/LpAOnR.png)](https://janhohenheim.itch.io/yarn-slinger-demo)
+[![Yarn Spinner for Rust Demo](https://img.itch.zone/aW1hZ2UvMjExMjc5NC8xMjQ0MjEwNy5wbmc=/original/LpAOnR.png)](https://janhohenheim.itch.io/yarnspinner-rust-demo)
 
 ## Quickstart
 
@@ -92,7 +92,7 @@ Either way, `ysc` must be installed and available on `$PATH` at the supported ve
 ```rust,no_run
 use yarnspinner_build_scripts::*;
 
-/// This scans for all .yarnproject files recurisvely,
+/// This scans for all .yarnproject files recursively,
 /// starting at `$CARGO_MANIFEST_DIR/assets`.
 pub fn main() {
     precompile_yarn(Targets::AllYarnProjects, "assets");

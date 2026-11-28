@@ -27,7 +27,7 @@ mod virtual_machine;
 
 pub use dialogue::Result;
 
-/// Everything you need to get starting using the Yarn Spinner runtime.
+/// Everything you need to get started using the Yarn Spinner runtime.
 pub mod prelude {
     // Re-export alloc types for internal use only
     pub(crate) use alloc::{

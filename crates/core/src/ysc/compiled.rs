@@ -48,7 +48,7 @@ pub enum CsvParseError {
     #[error("Could not parse CSV at line {0}, field {1}. More info: {2:?}")]
     BadLine(usize, usize, Option<String>),
     /// A UTF-8 error occurred when reading the data.
-    #[error("A UTF-8 error occured. Details: {0:?}")]
+    #[error("A UTF-8 error occurred. Details: {0:?}")]
     Utf8(Utf8Error),
 }
 

@@ -134,7 +134,7 @@ impl DialogueRunner {
     /// Returns whether the dialogue runner is currently waiting for the user to select an option.
     /// If this is true, [`DialogueRunner::select_option`] must be called before the dialogue can continue.
     /// Calling [`DialogueRunner::continue_in_next_update`] in this case does not panic right away, but makes the
-    /// next update of the dialogue runner fail with an error, which panics under Bevy's default error handler.
+    /// next update of the dialogue runner panic.
     #[must_use]
     pub fn is_waiting_for_option_selection(&self) -> bool {
         self.inner().0.is_waiting_for_option_selection()
@@ -249,7 +249,7 @@ impl DialogueRunner {
     }
 
     /// Returns whether all asset providers have loaded all their assets.
-    /// If no asset providers where added via [`DialogueRunnerBuilder::add_asset_provider`], this will always return `true`.
+    /// If no asset providers were added via [`DialogueRunnerBuilder::add_asset_provider`], this will always return `true`.
     #[must_use]
     fn update_asset_availability(
         &mut self,
@@ -275,7 +275,7 @@ impl DialogueRunner {
         self
     }
 
-    /// Sets the language of all asset providers. If no asset providers where added via [`DialogueRunnerBuilder::add_asset_provider`], this will do nothing.
+    /// Sets the language of all asset providers. If no asset providers were added via [`DialogueRunnerBuilder::add_asset_provider`], this will do nothing.
     pub fn set_asset_language(&mut self, language: impl Into<Language>) -> &mut Self {
         let language = language.into();
         self.assert_localizations_available_for_language(&language);
