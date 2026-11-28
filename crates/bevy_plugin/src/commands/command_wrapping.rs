@@ -46,7 +46,7 @@ pub(crate) fn command_wrapping_plugin(_app: &mut App) {}
 ///
 /// The return value must be of a type implementing [`TaskFinishedIndicator`], which is generally either `()` or some kind of wrapped boolean
 /// or [`Task`]. If you return something else than `()`, the command will be considered finished when the respective [`TaskFinishedIndicator`] says so.
-/// Until then, the dialogue will not be advanced when [`DialogueRunner::continue_in_next_update`] is called. This allows you to e.g. move the camera before the dialogue continues.
+/// Until then, the dialogue will not be advanced when [`DialogueRunner::request_continue`] is called. This allows you to e.g. move the camera before the dialogue continues.
 /// If you return `()`, the command will be considered finished immediately.
 pub trait YarnCommand<Marker>: Send + Sync + 'static + Clone {
     /// The input type used to determine the parameters passed to the command from Yarn. A tuple of values will be interpreted as multiple parameters.
