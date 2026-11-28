@@ -1,0 +1,21 @@
+name: Set up ysc
+description: Restore the ysc build cached by the install-ysc job and put it on the PATH.
+
+runs:
+  using: composite
+  steps:
+    # Reads the submodule commit recorded in the tree, so it works without checking out submodules.
+    - name: get ysc rev
+      id: ysc-rev
+      shell: bash
+      run: echo "rev=$(git rev-parse HEAD:third-party/YarnSpinner-Console)" >> "$GITHUB_OUTPUT"
+
+    - name: get ysc from cache
+      uses: actions/cache/restore@v4
+      with:
+        path: tools
+        key: ysc-${{ runner.os }}-${{ steps.ysc-rev.outputs.rev }}
+        fail-on-cache-miss: true
+
+    - shell: bash
+      run: echo "$GITHUB_WORKSPACE/tools" >> "$GITHUB_PATH"

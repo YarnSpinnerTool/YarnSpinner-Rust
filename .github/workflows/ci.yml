@@ -20,7 +20,7 @@ jobs:
 
       - name: get ysc rev
         id: ysc-rev
-        run: echo "rev=$(git -C third-party/YarnSpinner-Console rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: echo "rev=$(git rev-parse HEAD:third-party/YarnSpinner-Console)" >> "$GITHUB_OUTPUT"
 
       - name: cache ysc
         id: ysc-cache
@@ -39,10 +39,13 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    needs: [install-ysc]
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: "true"
+
+      - uses: ./.github/actions/setup-ysc
 
       - uses: dtolnay/rust-toolchain@master
         with:
@@ -80,10 +83,13 @@ jobs:
     name: Docs
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    needs: [install-ysc]
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: "true"
+
+      - uses: ./.github/actions/setup-ysc
 
       - uses: dtolnay/rust-toolchain@master
         with:
@@ -105,24 +111,13 @@ jobs:
     name: Test with Bevy
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: [ install-ysc ]
+    needs: [install-ysc]
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: "true"
 
-      - name: get ysc rev
-        id: ysc-rev
-        run: echo "rev=$(git -C third-party/YarnSpinner-Console rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: get ysc from cache
-        uses: actions/cache/restore@v4
-        with:
-          path: tools
-          key: ysc-${{runner.os}}-${{steps.ysc-rev.outputs.rev}}
-          fail-on-cache-miss: true
-
-      - run: echo "$GITHUB_WORKSPACE/tools" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/setup-ysc
 
       - uses: dtolnay/rust-toolchain@master
         with:
@@ -147,10 +142,13 @@ jobs:
     name: Test Docs with Bevy
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    needs: [install-ysc]
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: "true"
+
+      - uses: ./.github/actions/setup-ysc
 
       - uses: dtolnay/rust-toolchain@master
         with:
@@ -189,18 +187,7 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: get ysc rev
-        id: ysc-rev
-        run: echo "rev=$(git -C third-party/YarnSpinner-Console rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: get ysc from cache
-        uses: actions/cache/restore@v4
-        with:
-          path: tools
-          key: ysc-${{runner.os}}-${{steps.ysc-rev.outputs.rev}}
-          fail-on-cache-miss: true
-
-      - run: echo "$GITHUB_WORKSPACE/tools" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/setup-ysc
 
       - name: Install alsa and udev
         run: sudo apt-get update; sudo apt-get install --no-install-recommends libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
@@ -226,16 +213,7 @@ jobs:
       - name: Install dependencies
         run: sudo apt-get update; sudo apt-get install --no-install-recommends libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
 
-      - name: get ysc rev
-        id: ysc-rev
-        run: echo "rev=$(git -C third-party/YarnSpinner-Console rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: get ysc from cache
-        uses: actions/cache/restore@v4
-        with:
-          path: tools
-          key: ysc-${{runner.os}}-${{steps.ysc-rev.outputs.rev}}
-          fail-on-cache-miss: true
+      - uses: ./.github/actions/setup-ysc
 
       - name: Populate target directory from cache
         uses: Swatinem/rust-cache@v2
