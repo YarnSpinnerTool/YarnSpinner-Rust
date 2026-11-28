@@ -19,16 +19,18 @@ pub enum DialogueRunnersError {
         id: AssetId<YarnProject>,
         error: Arc<AssetLoadError>,
     },
-    #[error("the DialogueRunner is not running{}", if let Self::NotRunning(Some(entity)) = self {format!("On entity {entity:?}")} else {"".to_string()})]
-    NotRunning(Option<Entity>),
-    #[error("the DialogueRunner is waiting for an option selection{}", if let Self::WaitingForOptionSelection(Some(entity)) = self {format!("On entity {entity:?}")} else {"".to_string()})]
-    WaitingForOptionSelection(Option<Entity>),
+    #[error("the DialogueRunner is not running")]
+    NotRunning,
+    #[error("the DialogueRunner is waiting for an option selection")]
+    WaitingForOptionSelection,
     #[error("language {language} is not supported by the runner on entity {entity}")]
     UnsupportedLanguage { entity: Entity, language: Language },
     #[error(transparent)]
     Runtime(#[from] yarnspinner::runtime::DialogueError),
     #[error(transparent)]
     VariableStorage(#[from] VariableStorageError),
+    #[error("Cannot continue dialogue runner on entity {1}: {0}")]
+    CannotContinue(Box<Self>, Entity),
 }
 
 /// Result alias for [`DialogueRunners`] operations.
@@ -199,13 +201,9 @@ impl DialogueRunners<'_, '_> {
     /// See [DialogueRunner::continue_in_next_update]
     pub fn continue_dialogue(&mut self, entity: Entity) -> Result<()> {
         let mut runner = self.runner_mut(entity)?;
-        runner.continue_in_next_update().map_err(|e| match e {
-            DialogueRunnersError::NotRunning(_) => DialogueRunnersError::NotRunning(Some(entity)),
-            DialogueRunnersError::WaitingForOptionSelection(_) => {
-                DialogueRunnersError::WaitingForOptionSelection(Some(entity))
-            }
-            _ => unreachable!(),
-        })?;
+        runner
+            .request_continue()
+            .map_err(|e| DialogueRunnersError::CannotContinue(Box::new(e), entity))?;
         Ok(())
     }
 

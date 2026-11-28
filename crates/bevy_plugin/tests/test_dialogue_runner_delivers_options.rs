@@ -23,7 +23,7 @@ fn delivers_option_set() -> Result<()> {
     let mut app = App::new();
     app.setup_dialogue_runner().start_node("Start");
     app.continue_dialogue_and_update_n_times(3);
-    app.dialogue_runner_mut().continue_in_next_update().unwrap();
+    app.dialogue_runner_mut().request_continue().unwrap();
 
     assert_events!(app contains [
         PresentLine (n = 0),
@@ -92,7 +92,7 @@ fn can_show_option_selection_as_line() -> Result<()> {
         dialogue_runner.run_selected_options_as_lines(true);
     }
     app.continue_dialogue_and_update_n_times(3);
-    app.dialogue_runner_mut().continue_in_next_update().unwrap();
+    app.dialogue_runner_mut().request_continue().unwrap();
     assert_events!(app contains [
         PresentLine (n = 0),
         PresentOptions with |event| event.options.len() == 2 && event.options.iter().all(|o| o.is_available),
@@ -104,7 +104,7 @@ fn can_show_option_selection_as_line() -> Result<()> {
         PresentOptions (n = 0),
     ]);
 
-    app.dialogue_runner_mut().continue_in_next_update().unwrap();
+    app.dialogue_runner_mut().request_continue().unwrap();
     assert_events!(app contains [
         PresentLine with |event| event.line.text == lines()[6],
         PresentOptions (n = 0),
@@ -124,7 +124,7 @@ fn can_jump_around_nodes() -> Result<()> {
         PresentLine with |event| event.line.text == lines()[10],
         PresentOptions (n = 0),
     ]);
-    app.dialogue_runner_mut().continue_in_next_update().unwrap();
+    app.dialogue_runner_mut().request_continue().unwrap();
     assert_events!(app contains [
         PresentLine (n = 0),
         PresentOptions with |event| event.options.len() == 3,
@@ -141,7 +141,7 @@ fn can_select_unavailable_choice() -> Result<()> {
     app.dialogue_runner_mut().select_option(OptionId(0))?;
     app.continue_dialogue_and_update();
 
-    app.dialogue_runner_mut().continue_in_next_update().unwrap();
+    app.dialogue_runner_mut().request_continue().unwrap();
     assert_events!(app contains [
         PresentLine (n = 0),
         PresentOptions with |event|
@@ -167,7 +167,7 @@ fn can_select_by_line_id() -> Result<()> {
         .select_option_by_line_id(LineId("line:x1".to_string()))?;
     app.continue_dialogue_and_update();
 
-    app.dialogue_runner_mut().continue_in_next_update().unwrap();
+    app.dialogue_runner_mut().request_continue().unwrap();
     assert_events!(app contains [
         PresentLine (n = 0),
         PresentOptions with |event|
@@ -227,7 +227,7 @@ fn app_waiting_for_option() -> App {
 #[test]
 fn continue_in_next_update_while_waiting_for_option_fails() {
     let mut app = app_waiting_for_option();
-    assert!(app.dialogue_runner_mut().continue_in_next_update().is_err());
+    assert!(app.dialogue_runner_mut().request_continue().is_err());
 }
 
 #[test]
@@ -239,10 +239,11 @@ fn continue_dialogue_while_waiting_for_option_errs_and_keeps_dialogue_usable() -
     let mut runners = system_state.get_mut(app.world_mut())?;
     let result = runners.continue_dialogue(entity);
     system_state.apply(app.world_mut());
-    assert!(
-        matches!(result, Err(DialogueRunnersError::WaitingForOptionSelection(Some(e))) if e == entity),
-        "continue_dialogue returned {result:?}"
+    let ok = matches!(result,
+        Err(DialogueRunnersError::CannotContinue(ref inner, e))
+            if e == entity && matches!(**inner, DialogueRunnersError::WaitingForOptionSelection)
     );
+    assert!(ok, "continue_dialogue returned {result:?}");
 
     // The rejected call has no effect on the next update...
     assert!(!app.dialogue_runner().will_continue_in_next_update());

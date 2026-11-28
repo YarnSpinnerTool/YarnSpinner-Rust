@@ -11,7 +11,7 @@ fn fails_on_continue_without_start() {
     let mut app = App::new();
     assert!(
         setup_dialogue_runner_without_localizations(&mut app)
-            .continue_in_next_update()
+            .request_continue()
             .is_err()
     );
 }
@@ -99,7 +99,7 @@ fn fails_on_continue_after_stop() {
         setup_dialogue_runner_without_localizations(&mut app)
             .start_node("Start")
             .stop()
-            .continue_in_next_update()
+            .request_continue()
             .is_err()
     )
 }
@@ -110,7 +110,7 @@ fn presents_all_lines() -> Result<()> {
     setup_dialogue_runner_without_localizations(&mut app).start_node("Start");
     for i in 1..=12 {
         println!("Line {i}");
-        app.dialogue_runner_mut().continue_in_next_update().unwrap();
+        app.dialogue_runner_mut().request_continue().unwrap();
         assert_events!(app contains [
             PresentLine,
             NodeCompleted (n = 0),
@@ -119,7 +119,7 @@ fn presents_all_lines() -> Result<()> {
     }
     println!("End of lines");
 
-    app.dialogue_runner_mut().continue_in_next_update().unwrap();
+    app.dialogue_runner_mut().request_continue().unwrap();
     assert_events!(app contains [
         NodeCompleted,
         DialogueCompleted,
@@ -136,7 +136,7 @@ fn fails_on_continue_after_all_lines() {
     while app.dialogue_runner().is_running() {
         app.continue_dialogue_and_update();
     }
-    assert!(app.dialogue_runner_mut().continue_in_next_update().is_err());
+    assert!(app.dialogue_runner_mut().request_continue().is_err());
 }
 
 #[test]

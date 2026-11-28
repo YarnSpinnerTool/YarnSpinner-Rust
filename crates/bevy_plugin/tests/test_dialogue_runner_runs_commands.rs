@@ -16,7 +16,7 @@ fn waits_on_command() -> Result<()> {
         ExecuteCommand (n = 0),
     ]);
 
-    app.dialogue_runner_mut().continue_in_next_update().unwrap();
+    app.dialogue_runner_mut().request_continue().unwrap();
     assert_events!(app contains [
         PresentLine (n = 0),
         ExecuteCommand with |event|
@@ -26,14 +26,14 @@ fn waits_on_command() -> Result<()> {
     ]);
     let now = Instant::now();
     while now.elapsed().as_millis() <= 950 {
-        app.dialogue_runner_mut().continue_in_next_update().unwrap();
+        app.dialogue_runner_mut().request_continue().unwrap();
         assert_events!(app contains [
             PresentLine (n = 0),
             ExecuteCommand (n = 0),
         ]);
     }
     sleep(std::time::Duration::from_millis(150));
-    app.dialogue_runner_mut().continue_in_next_update().unwrap();
+    app.dialogue_runner_mut().request_continue().unwrap();
     assert_events!(app contains [
         PresentLine with |event| event.line.text == "Ended wait",
         ExecuteCommand (n = 0),
@@ -51,7 +51,7 @@ fn executes_commands_and_fns() -> Result<()> {
         ExecuteCommand (n = 0),
     ]);
 
-    app.dialogue_runner_mut().continue_in_next_update().unwrap();
+    app.dialogue_runner_mut().request_continue().unwrap();
     assert_events!(app contains [
         PresentLine with |event| event.line.text == "Calling command",
         ExecuteCommand (n = 0),
@@ -64,7 +64,7 @@ fn executes_commands_and_fns() -> Result<()> {
     let string_data: String = data.into();
     assert_eq!("foo", string_data.as_str());
 
-    app.dialogue_runner_mut().continue_in_next_update().unwrap();
+    app.dialogue_runner_mut().request_continue().unwrap();
     assert_events!(app contains [
         PresentLine (n = 0),
         ExecuteCommand with |event|
@@ -80,13 +80,13 @@ fn executes_commands_and_fns() -> Result<()> {
         ExecuteCommand (n = 0),
     ]);
 
-    app.dialogue_runner_mut().continue_in_next_update().unwrap();
+    app.dialogue_runner_mut().request_continue().unwrap();
     assert_events!(app contains [
         PresentLine with |event| event.line.text == "Data three times is foofoofoo",
         ExecuteCommand (n = 0),
     ]);
 
-    app.dialogue_runner_mut().continue_in_next_update().unwrap();
+    app.dialogue_runner_mut().request_continue().unwrap();
     assert_events!(app contains [
         PresentLine (n = 0),
         ExecuteCommand with |event|

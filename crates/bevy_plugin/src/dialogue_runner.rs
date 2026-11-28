@@ -68,11 +68,11 @@ impl DialogueRunner {
     /// - The text provider has finished loading its lines, indicated by [`TextProvider::are_lines_available`](yarnspinner::prelude::TextProvider::are_lines_available) returning `true`.
     /// - The asset providers have finished loading their assets, indicated by all [`AssetProvider::update_asset_availability`] calls returning `true`.
     /// - All previously called [`YarnCommand`]s are finished, indicated by their return type's [`TaskFinishedIndicator::is_finished`] returning `true`.
-    pub fn continue_in_next_update(&mut self) -> Result<&mut Self> {
+    pub fn request_continue(&mut self) -> Result<&mut Self> {
         if !self.is_running {
-            Err(DialogueRunnersError::NotRunning(None))
+            Err(DialogueRunnersError::NotRunning)
         } else if self.is_waiting_for_option_selection() {
-            Err(DialogueRunnersError::WaitingForOptionSelection(None))
+            Err(DialogueRunnersError::WaitingForOptionSelection)
         } else {
             self.will_continue_in_next_update = true;
             Ok(self)
@@ -93,11 +93,11 @@ impl DialogueRunner {
             error!(
                 "Can't select option {option}: the dialogue is currently not running. Please call `DialogueRunner::continue_in_next_update()` only after receiving a `PresentOptions` event."
             );
-            return Err(DialogueRunnersError::NotRunning(None));
+            return Err(DialogueRunnersError::NotRunning);
         }
         self.inner_mut().0.set_selected_option(option)?;
         self.last_selected_option.replace(option);
-        self.continue_in_next_update()
+        self.request_continue()
     }
 
     /// If the dialogue is currently waiting for the user to select an option, this method will select the option with the given id.
@@ -107,12 +107,12 @@ impl DialogueRunner {
             error!(
                 "Can't select option of line id {line}: the dialogue is currently not running. Please call `DialogueRunner::continue_in_next_update()` only after receiving a `PresentOptionsEvent`."
             );
-            return Err(DialogueRunnersError::NotRunning(None));
+            return Err(DialogueRunnersError::NotRunning);
         }
 
         let option = self.inner_mut().0.set_selected_option_by_line_id(line)?;
         self.last_selected_option.replace(option);
-        self.continue_in_next_update()
+        self.request_continue()
     }
 
     /// Returns whether the dialogue runner is currently running. Returns `false` if:
@@ -126,7 +126,7 @@ impl DialogueRunner {
 
     /// Returns whether the dialogue runner is currently waiting for the user to select an option.
     /// If this is true, [`DialogueRunner::select_option`] must be called before the dialogue can continue,
-    /// and calling [`DialogueRunner::continue_in_next_update`] panics.
+    /// and calling [`DialogueRunner::continue_in_next_update`] fails.
     #[must_use]
     pub fn is_waiting_for_option_selection(&self) -> bool {
         self.inner().0.is_waiting_for_option_selection()
@@ -177,7 +177,7 @@ impl DialogueRunner {
             error!(
                 "Can't start dialogue from node {node_name}: the dialogue is currently in the middle of running. Stop the dialogue first."
             );
-            return Err(DialogueRunnersError::NotRunning(None));
+            return Err(DialogueRunnersError::NotRunning);
         }
         self.is_running = true;
         self.just_started = true;
@@ -186,7 +186,7 @@ impl DialogueRunner {
             DialogueRunnersError::Runtime(e)
         })?;
         self.popped_line_hints = self.inner_mut().0.pop_line_hints();
-        self.continue_in_next_update()
+        self.request_continue()
     }
 
     /// Returns the tags for the node `node_name`.

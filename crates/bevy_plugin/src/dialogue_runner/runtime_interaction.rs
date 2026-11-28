@@ -169,10 +169,14 @@ fn continue_runtime(
                     }
                     DialogueEvent::Command(command) => {
                         commands.trigger(ExecuteCommand {
-                            command,
+                            command: command.clone(),
                             entity: source,
                         });
-                        dialogue_runner.continue_in_next_update().unwrap();
+                        if let Err(e) = dialogue_runner.request_continue() {
+                            error!(
+                                "Error while executing command {command:?}: {e}\nThe command will be dropped."
+                            );
+                        }
                     }
                     DialogueEvent::NodeComplete(node_name) => {
                         commands.trigger(NodeCompleted {
