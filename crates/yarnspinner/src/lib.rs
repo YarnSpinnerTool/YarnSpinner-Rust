@@ -11,8 +11,8 @@ pub use log;
 pub mod prelude {
     //! Everything you need to get started using Yarn Spinner.
     pub use crate::core::{
-        IntoYarnValueFromNonYarnValue, Library as YarnLibrary, LineId, Program as YarnProgram,
-        YarnFn, YarnValue, yarn_library,
+        IntoYarnValueFromNonYarnValue, Language, Library as YarnLibrary, LineId,
+        Program as YarnProgram, YarnFn, YarnValue, yarn_library,
     };
     pub use crate::runtime::{
         Command as YarnCommand, CompiledProgramAnalyser as YarnAnalyser,

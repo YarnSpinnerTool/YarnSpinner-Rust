@@ -193,7 +193,7 @@ pub mod prelude {
     };
     pub(crate) use yarnspinner::prelude::*;
     pub use yarnspinner::prelude::{
-        IntoYarnValueFromNonYarnValue, LineId, MarkupAttribute, MarkupValue, OptionId,
+        IntoYarnValueFromNonYarnValue, Language, LineId, MarkupAttribute, MarkupValue, OptionId,
         VariableStorage, YarnFn, YarnLibrary, YarnValue,
     };
     pub use yarnspinner::runtime::VariableStorageError;

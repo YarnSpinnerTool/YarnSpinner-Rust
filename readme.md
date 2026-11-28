@@ -11,7 +11,7 @@
 The Rust port of Yarn Spinner, the friendly tool for writing game dialogue. Read more on [docs.yarnspinner.dev](https://docs.yarnspinner.dev/yarn-spinner-for-other-engines/bevy) or check out
 the [live demo](https://janhohenheim.itch.io/yarnspinner-rust-demo), which was written using the [Bevy engine](https://bevyengine.org/).
 This project offers first class support for Bevy and assumes you are using it. If you are not, check out
-the [relevant section of the book](https://yarnspinnertool.github.io/YarnSpinner-Rust/working_without_bevy)
+the [example for using Yarn Spinner without Bevy](https://github.com/YarnSpinnerTool/YarnSpinner-Rust/tree/main/examples/yarnspinner_without_bevy)
 
 [![Yarn Spinner for Rust Demo](https://img.itch.zone/aW1hZ2UvMjExMjc5NC8xMjQ0MjEwNy5wbmc=/original/LpAOnR.png)](https://janhohenheim.itch.io/yarnspinner-rust-demo)
 
