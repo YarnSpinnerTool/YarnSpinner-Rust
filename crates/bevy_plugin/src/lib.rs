@@ -135,7 +135,7 @@ pub mod prelude {
     pub use crate::default_impl::AudioAssetProvider;
     pub use crate::{
         assets::{
-            yarn_file::YarnFile,
+            yarn_file::{YarnFile, YarnFileAssetLoader},
             yarnc::{YscLines, YscMetadata, YscProgram},
             yarnproject::YarnProjectFile,
         },

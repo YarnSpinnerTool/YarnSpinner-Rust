@@ -73,7 +73,7 @@ pub(crate) fn plugin(app: &mut App) {
 }
 
 #[derive(Debug, Default, TypePath)]
-struct YarnFileAssetLoader;
+pub struct YarnFileAssetLoader;
 
 impl AssetLoader for YarnFileAssetLoader {
     type Asset = YarnFile;
